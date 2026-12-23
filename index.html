@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;overflow:hidden;background:#1a1a1a;color:#e8e8e8;font:14px "Segoe UI",sans-serif;user-select:none}
+  button,input{font:inherit;color:inherit;border:0;background:none}
+  button{cursor:pointer;display:flex;align-items:center;gap:10px;border-radius:8px;padding:7px 10px;text-align:left}
+  button:hover{background:#2a2a2a}
+  input{width:100%;background:#262626;border:1px solid #3a3a3a;border-radius:8px;padding:6px 10px;outline:0}
+  input:focus{border-color:#6a9be0}
+  svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  header{height:44px;display:flex;border-bottom:1px solid #303030;-webkit-app-region:drag}
+  header button{-webkit-app-region:no-drag;padding:6px}
+  #tools{display:flex;align-items:center;gap:4px;padding:0 10px}
+  .open #tools{width:270px;border-right:1px solid #303030}
+  #title{align-self:center;padding:0 16px}
+  aside{display:flex;transform:translateX(-100%);visibility:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),visibility .22s;width:270px;height:calc(100vh - 44px);flex-direction:column;border-right:1px solid #303030;padding:10px}
+  .open aside{transform:none;visibility:visible}
+  #list{flex:1;overflow:auto;margin:0 -4px;padding:0 4px}
+  h2{font-size:12px;font-weight:600;color:#999;margin:16px 6px 6px}
+  .row{display:flex;align-items:center;border-radius:8px;margin-bottom:2px}
+  .row:hover,.row.on{background:#2a2a2a}
+  .row .main{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+  .row .act{padding:5px;visibility:hidden;color:#aaa}
+  .row:hover .act{visibility:visible}
+  .av{width:20px;height:20px;object-fit:contain;flex:none}
+  #tabs{display:flex;gap:4px;margin-bottom:8px;background:#242424;border-radius:10px;padding:3px}
+  #tabs button{flex:1;justify-content:center;padding:5px}
+  #tabs button.on{background:#383838}
+  #umsg,#msg{font-size:12px;color:#999;min-height:16px;padding:0 8px}
+  nav{border-top:1px solid #303030;padding-top:8px;display:grid;gap:2px}
+  #new{display:none;gap:4px;padding:6px 0}
+  #new.show{display:grid}
+  #menu{position:fixed;display:none;width:220px;background:#2f2f2f;border:1px solid #444;border-radius:12px;padding:6px;box-shadow:0 8px 24px #0008}
+  #menu button{width:100%}
+  #menu button:hover{background:#3b3b3b}
+  kbd{margin-left:auto;color:#999;font:12px "Segoe UI"}
+  .danger{color:#f08b86}
+  hr{border:0;border-top:1px solid #444;margin:5px 4px}
+  #tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  #tabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:8px;background:#3d3d3d;transform:translateX(calc(var(--tab,0)*100%));transition:transform .28s cubic-bezier(.3,1.3,.5,1)}
+  #tabs button{position:relative}
+  #tabs button.on,#tabs button:hover{background:none}
+  button{transition:background .15s,transform .12s}
+  button:active{transform:scale(.96)}
+  input{transition:border-color .2s}
+  .av{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+  .row{transition:background .15s}
+  .row:hover .av{transform:scale(1.18)}
+  .enter .row,.enter h2{animation:in .3s both;animation-delay:calc(var(--i)*35ms)}
+  #new.show{animation:in .2s both}
+  #menu{transform-origin:top left;animation:pop .16s cubic-bezier(.3,1.4,.5,1)}
+  #msg{animation:in .25s}
+  @keyframes in{from{opacity:0;transform:translateX(-10px)}}
+  @keyframes pop{from{opacity:0;transform:scale(.88)}}
+  @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+  body{background:#202020}
+  header{height:48px;border:0;align-items:center}
+  .open #tools{border-right:1px solid #383838;height:30px}
+  #tools{gap:2px;padding:0 8px}
+  #tools img{margin:0 6px}
+  #tools b{font-size:14px;white-space:nowrap}
+  #tools b span{color:#8ab4f8}
+  #tools i{flex:1}
+  #strip{flex:1;min-width:0;display:flex;gap:4px;padding:0 150px 0 10px}
+  .tab{flex:0 1 220px;min-width:0;display:flex;align-items:center;border-radius:10px;color:#aaa;transition:background .15s}
+  .tab:hover{background:#2a2a2a}
+  .tab.on{background:#121212;color:#fff}
+  .tab button{-webkit-app-region:no-drag;background:none!important}
+  .tab .main{flex:1;min-width:0}
+  .tab .label{overflow:hidden;white-space:nowrap;mask-image:linear-gradient(90deg,#000 80%,transparent)}
+  .tab .label{flex:1}
+  .tab .x{font-size:11px;padding:4px 8px;visibility:hidden}
+  .tab:hover .x,.tab.on .x{visibility:visible}
+  .tab.fresh{animation:in .25s}
+  aside{height:calc(100vh - 54px);border:0;border-radius:12px;margin-left:6px;width:258px;background:#171717}
+  aside{position:relative;overflow:hidden}
+  #settings{display:none;flex:1;overflow:auto;align-content:start;gap:2px}
+  .cfg #settings{display:grid}
+  .cfg #tabs,.cfg #add,.cfg #new,.cfg #list{display:none}
+  #load{position:fixed;top:48px;left:6px;right:6px;bottom:6px;border-radius:12px;background:#141414;display:none;place-content:center;justify-items:center;gap:12px;color:#999}
+  .open #load{left:270px}
+  #load.show{display:grid}
+  #load img{width:44px;height:44px;animation:pulse 1s ease-in-out infinite alternate}
+  @keyframes pulse{to{opacity:.3}}
+  #lights{display:none}
+  [hidden]{display:none!important}
+  .xmas aside{background:linear-gradient(#10261b,#171717 60%)}
+  .xmas #tabs::before{background:#8b1e2d}
+  .xmas .tab.on{box-shadow:inset 0 -2px #c0394b}
+  .xmas #tools b span{color:#ff6b6b}
+  .xmas #lights{display:block;position:fixed;top:0;left:0;right:150px;height:6px;pointer-events:none;background:radial-gradient(circle,#ff5a5f 2px,#0000 3px) 0 0/48px 6px,radial-gradient(circle,#4cd97b 2px,#0000 3px) 16px 0/48px 6px,radial-gradient(circle,#ffd166 2px,#0000 3px) 32px 0/48px 6px}
+  @keyframes blink{50%{opacity:.45}}
+  #snowc{position:fixed;top:0;left:0;width:270px;height:100%;pointer-events:none;z-index:5}
+  #menu{z-index:10}
+  /* Pulsante aggiornamento: tema del programma */
+  #upd{position:relative;flex-direction:column;align-items:stretch;gap:2px;margin-bottom:6px;padding:8px 14px 9px;border-radius:12px;background:#8ab4f8;color:#0e1726;line-height:1.25}
+  #upd:hover{background:#a3c4fa}
+  #upd:disabled{cursor:default;transform:none}
+  #upd small{font-size:12px;font-weight:700;opacity:.75}
+  #upd b{font-size:14px}
+  #bar{display:block;height:7px;margin-top:5px;border-radius:9px;background:#0e172633;overflow:hidden}
+  #bar i{display:block;height:100%;width:0;border-radius:9px;background:#0e1726;transition:width .3s}
+  #upd.busy #bar i{width:40%!important;animation:busy 1s ease-in-out infinite alternate}
+  @keyframes busy{to{transform:translateX(150%)}}
+  /* Tema natalizio: rosso, neve sul bordo, barra a bastoncino di zucchero */
+  .xmas #upd{background:linear-gradient(#b92b3f,#85192a);color:#fff;box-shadow:0 0 0 1px #ffd16666,0 4px 14px #b92b3f55}
+  .xmas #upd:hover{background:linear-gradient(#cc3349,#961d30)}
+  .xmas #upd small{color:#ffd166;opacity:1}
+  .xmas #bar{background:#0005}
+  .xmas #bar i{background:repeating-linear-gradient(135deg,#fff 0 6px,#e5484d 6px 12px)}
+  svg.cap{display:none;position:absolute;top:-4px;left:7px;width:calc(100% - 14px);height:8px;fill:#eef1f6;stroke:none;pointer-events:none}
+  .xmas #upd .cap,.xmas.snow #tabs .cap{display:block}
+  /* Impostazioni */
+  #settings{gap:12px;padding:0 1px 8px;margin-bottom:8px;scrollbar-width:thin}
+  #settings h2{font-size:17px;color:#e8e8e8;margin:4px 6px 0}
+  .card{position:relative;display:grid;gap:4px;padding:12px 8px 8px;border-radius:12px;background:#222;box-shadow:inset 0 0 0 1px #303030}
+  .card h3{margin:0 6px;font-size:14px;color:#8ab4f8}
+  .card p{margin:0 6px;font-size:12px;line-height:1.35;color:#a5a5a5;overflow-wrap:anywhere}
+  .card .hint{margin-bottom:4px}
+  .card p:empty{display:none}
+  .card .status{color:#e8e8e8;padding:4px 0 2px}
+  .card button{width:100%;padding:7px 6px}
+  .card button:hover{background:#ffffff12}
+  .card .primary{justify-content:center;margin:4px 0;background:#8ab4f8;color:#0e1726;font-weight:700}
+  .card .primary:hover{background:#a3c4fa}
+  .card input:not(.sw){background:#161616}
+  .opt{display:flex;align-items:center;gap:8px;padding:6px;border-radius:8px;cursor:pointer}
+  .opt:hover{background:#ffffff0d}
+  .opt span{flex:1;display:grid}
+  .opt b{font-weight:600}
+  .opt small{font-size:12px;color:#a5a5a5}
+  .sw{appearance:none;flex:none;position:relative;width:36px;height:20px;padding:0;border:0;border-radius:20px;background:#4a4a4a;cursor:pointer;transition:background .2s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+  .sw:checked{background:#8ab4f8}
+  .sw:checked::after{transform:translateX(16px);background:#0e1726}
+  .sw:disabled,.opt:has(:disabled){cursor:default}
+  .opt:has(:disabled){opacity:.45}
+  button:focus-visible,.sw:focus-visible{outline:2px solid #8ab4f8;outline-offset:2px}
+  /* Impostazioni natalizie: stesso stile del pulsante di aggiornamento */
+  .xmas #settings h2{color:#ffd166}
+  .xmas .card{margin-top:2px;background:linear-gradient(#97243a,#541420);color:#fff;box-shadow:0 0 0 1px #ffd16666,0 4px 14px #b92b3f40}
+  .xmas #settings{padding:4px 3px 10px}
+  .xmas .card .cap{display:block}
+  .xmas .card h3{color:#ffd166}
+  .xmas .card p,.xmas .opt small{color:#f6d5d9}
+  .xmas .card .status{color:#fff}
+  .xmas .card button:hover{background:#ffffff1f}
+  .xmas .card .primary{background:#fff;color:#85192a;box-shadow:inset 0 -4px 0 #ffd166}
+  .xmas .card .primary:hover{background:#fff4d6}
+  .xmas .card input:not(.sw){background:#0004;border-color:#ffd16655;color:#fff}
+  .xmas .card input:not(.sw)::placeholder{color:#f6d5d9}
+  .xmas .card input:not(.sw):focus{border-color:#ffd166}
+  .xmas .sw{background:#0006;box-shadow:0 0 0 1px #ffffff40}
+  .xmas .sw:checked{background:repeating-linear-gradient(135deg,#fff 0 5px,#e5484d 5px 10px);box-shadow:0 0 0 1px #ffd166}
+  .xmas .sw:checked::after{background:#ffd166;box-shadow:0 0 0 2px #85192a}
+  .xmas button:focus-visible,.xmas .sw:focus-visible{outline-color:#ffd166}
+  .xmas #gear{box-shadow:inset 0 0 0 1px #ffd16655;color:#ffd166;width:100%}
+  .xmas #gear:hover{background:#97243a;color:#fff}
+  /* Tasti: versione normale */
+  #tools button,.tab .x,.row .act{border-radius:8px;justify-content:center}
+  #tools button:hover{background:#8ab4f826;color:#8ab4f8}
+  .tab .x:hover,.row .act:hover{background:#8ab4f833!important;color:#fff}
+  .tab.on{box-shadow:inset 0 -2px #8ab4f8}
+  #tabs button.on{color:#0e1726;font-weight:700}
+  #tabs::before{background:#8ab4f8}
+  #add{position:relative;justify-content:center;margin:2px 0;border-radius:12px;background:#8ab4f8;color:#0e1726;font-weight:700}
+  #add:hover{background:#a3c4fa}
+  #new input{border-radius:12px}
+  .row.on{box-shadow:inset 3px 0 #8ab4f8}
+  #menu button:hover{background:#8ab4f826}
+  #menu .danger:hover{background:#f08b8626}
+  #gear{box-shadow:inset 0 0 0 1px #3a3a3a;border-radius:12px;justify-content:center}
+  /* Tasti: versione natalizia */
+  .xmas #tools button{color:#ffd166}
+  .xmas #tools button:hover{background:#97243a;color:#fff}
+  .xmas .tab:hover{background:#97243a55}
+  .xmas .tab.on{background:linear-gradient(#97243a,#541420);box-shadow:inset 0 -2px #ffd166;color:#fff}
+  .xmas .tab .x:hover,.xmas .row .act:hover{background:#b92b3f!important;color:#fff}
+  .xmas #tabs{box-shadow:inset 0 0 0 1px #ffd16655}
+  .xmas #tabs::before{background:linear-gradient(#b92b3f,#85192a)}
+  .xmas #tabs button.on{color:#fff}
+  .xmas #add{background:linear-gradient(#b92b3f,#85192a);color:#fff;box-shadow:0 0 0 1px #ffd16666,0 4px 14px #b92b3f55}
+  .xmas #add:hover{background:linear-gradient(#cc3349,#961d30)}
+  .xmas #add svg:not(.cap){color:#ffd166}
+  .xmas #add .cap{display:block}
+  .xmas #new input{border-color:#ffd16655}
+  .xmas #new input:focus{border-color:#ffd166}
+  .xmas #list h2{color:#ffd166}
+  .xmas .row:hover{background:#97243a55}
+  .xmas .row.on{background:linear-gradient(#97243a,#541420);box-shadow:inset 3px 0 #ffd166}
+  .xmas .row .act{color:#ffd166}
+  .xmas #menu{background:linear-gradient(#97243a,#541420);border-color:#ffd16666}
+  .xmas #menu button:hover{background:#ffffff1f}
+  .xmas #menu kbd{color:#ffd166}
+  .xmas #menu .danger{color:#ffd9d6}
+  .xmas #menu hr{border-color:#ffd16655}
+  .xmas button:focus-visible{outline-color:#ffd166}
+  .idle *{animation-play-state:paused!important}
+  /* Scelta della lingua: sempre natalizia, carosello 3D */
+  #picker{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 50% 42%,#c4304a,#7c1629 55%,#2c0710)}
+  #picker::before,#picker::after{content:"";position:absolute;inset:-400px 0 0;pointer-events:none;background:radial-gradient(circle,#fff 2px,#0000 3px) 20px 30px/200px 200px,radial-gradient(circle,#fff9 1.5px,#0000 2.5px) 120px 110px/200px 200px,radial-gradient(circle,#fff6 1px,#0000 2px) 70px 170px/100px 200px;animation:fall 14s linear infinite}
+  #picker::after{opacity:.5;transform:scaleX(-1);animation-duration:23s}
+  @keyframes fall{to{translate:0 400px}}
+  #picker>*{position:relative;z-index:1}
+  #picker h1{margin:0;font:700 34px Georgia,"Microsoft YaHei",serif;color:#ffe3a3;text-align:center}
+  #stage{display:flex;align-items:center;gap:8px}
+  #ring{position:relative;width:560px;height:220px;perspective:900px;transform-style:preserve-3d}
+  .flag{position:absolute;left:170px;top:30px;width:220px;height:154px;padding:7px;border-radius:16px;background:linear-gradient(135deg,#fff0b8,#c8922c 45%,#ffe39a 60%,#9a6a18);box-shadow:0 18px 30px #0007;transition:transform .55s cubic-bezier(.3,1.25,.45,1),opacity .4s,filter .4s;-webkit-box-reflect:below 6px linear-gradient(#0000 65%,#0005)}
+  .flag:hover{background:linear-gradient(135deg,#fff6d0,#e0a83c 45%,#fff0bd 60%,#b07c22)}
+  .flag:active{scale:.97}
+  .flag img{width:100%;height:100%;object-fit:cover;border-radius:10px;pointer-events:none}
+  #picker .arrow{position:relative;z-index:2;width:48px;height:48px;justify-content:center;border-radius:50%;border:2px solid #ffd166;color:#ffd166;font-size:18px}
+  #picker .arrow:hover{background:#ffd166;color:#6d1223}
+  #pname{margin:6px 0 0;font:700 28px "Segoe UI","Microsoft YaHei",sans-serif}
+  #pok{min-width:220px;justify-content:center;padding:11px 28px;border-radius:14px;background:#fff;color:#85192a;font-weight:700;font-size:17px;box-shadow:inset 0 -5px 0 #ffd166,0 8px 20px #0006}
+  #pok:hover{background:#fff4d6}
+  #plater{margin:0;color:#f6d5d9;font-size:13px}
+  #picker button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  #langFlag{border-radius:3px;object-fit:cover}
+  #picker #plights{position:absolute;top:8px;left:0;right:150px;height:14px;background:radial-gradient(circle,#ff5a5f 5px,#0000 6px) 0 0/96px 14px,radial-gradient(circle,#4cd97b 5px,#0000 6px) 32px 0/96px 14px,radial-gradient(circle,#ffd166 5px,#0000 6px) 64px 0/96px 14px;animation:blink 1.6s steps(2) infinite}
+</style>
+<body class="open">
+<header>
+  <div id="tools">
+    <button data-cmd="toggle" data-tt="sidebar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+    <img src="icon.ico" width="22" height="22" alt=""><b>Hub<span>AI</span></b><i></i>
+    <button data-cmd="back" data-tt="back"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+    <button data-cmd="forward" data-tt="forward"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+    <button data-cmd="reload" data-tt="reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button>
+  </div>
+  <div id="strip"></div>
+</header>
+<aside>
+  <div id="tabs"><button data-tab="claude">Claude</button><button data-tab="chatgpt">GPT</button><button data-tab="gemini">Gemini</button><svg class="cap" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8C1 4 4 3 8 3C15 1 22 4 31 3C40 1 47 2 55 3C64 4 70 1 79 2C87 3 93 2 96 4C99 5 100 7 100 8C93 6 88 7 80 5.5C70 4.5 66 7 55 5.5C45 4.5 38 6.5 28 5.5C18 4.5 9 6 0 8Z"/></svg></div>
+  <button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="newAccount">Nuovo account</span></button>
+  <div id="new"><input id="name" data-tp="namePh"></div>
+  <div id="list"></div>
+  <div id="settings">
+    <h2 data-t="settings"></h2>
+    <section class="card">
+      <h3>Vault</h3>
+      <p class="hint" id="vname"></p>
+      <label class="opt"><span><b data-t="autoSave"></b><small data-t="autoHint"></small></span><input type="checkbox" class="sw" role="switch" id="auto"></label>
+      <button id="save" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span data-t="saveNow">Salva chat ora</span></button>
+      <button data-cmd="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 0v5h5M9 13h6m-6 4h4"/></svg><span data-t="note">Inserisci una nota</span></button>
+      <button data-cmd="vaultOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-t="openFolder">Apri cartella</span></button>
+      <button data-cmd="vaultChange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14m-4-4 4 4-4 4M20 16H6m4-4-4 4 4 4"/></svg><span data-t="changeVault">Cambia vault</span></button>
+      <p class="status" id="msg" role="status"></p>
+    </section>
+    <section class="card">
+      <h3 data-t="language"></h3>
+      <button id="langBtn" class="primary"><img id="langFlag" alt="" width="24" height="16"><span id="langName"></span></button>
+      <p class="hint" data-t="changeLang"></p>
+    </section>
+    <section class="card">
+      <h3 data-t="look"></h3>
+      <label class="opt"><span><b data-t="xmas"></b><small data-t="xmasHint"></small></span><input type="checkbox" class="sw" role="switch" id="xmas"></label>
+      <label class="opt"><span><b data-t="snow"></b><small data-t="snowHint"></small></span><input type="checkbox" class="sw" role="switch" id="snow"></label>
+    </section>
+    <section class="card">
+      <h3 data-t="linkTitle"></h3>
+      <p class="hint" data-t="linkHint"></p>
+      <input id="link" placeholder="https://…" data-ta="linkLabel">
+      <p class="status" id="lmsg" role="status"></p>
+    </section>
+    <section class="card">
+      <h3 data-t="updates"></h3>
+      <p class="hint" id="ver"></p>
+      <div id="tok" hidden><input id="token" type="password" data-tp="tokenPh" data-ta="tokenPh"></div>
+      <p class="status" id="umsg" role="status"></p>
+    </section>
+  </div>
+  <nav>
+    <button id="upd" hidden><svg class="cap" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8C1 4 4 3 8 3C15 1 22 4 31 3C40 1 47 2 55 3C64 4 70 1 79 2C87 3 93 2 96 4C99 5 100 7 100 8C93 6 88 7 80 5.5C70 4.5 66 7 55 5.5C45 4.5 38 6.5 28 5.5C18 4.5 9 6 0 8Z"/></svg><small id="uv"></small><b id="ut"></b><span id="bar"><i></i></span></button>
+    <button id="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-1-6h2l.5 2.5 2 .8 2.1-1.4 1.5 1.5-1.4 2.1.8 2 2.5.5v2l-2.5.5-.8 2 1.4 2.1-1.5 1.5-2.1-1.4-2 .8L13 21h-2l-.5-2.5-2-.8-2.1 1.4-1.5-1.5 1.4-2.1-.8-2L3 13v-2l2.5-.5.8-2-1.4-2.1 1.5-1.5 2.1 1.4 2-.8z"/></svg><span data-t="settings"></span></button>
+  </nav>
+</aside>
+<div id="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle" hidden>
+  <i id="plights"></i>
+  <h1 id="ptitle"></h1>
+  <div id="stage">
+    <button class="arrow" id="prev">◀</button>
+    <div id="ring"></div>
+    <button class="arrow" id="next">▶</button>
+  </div>
+  <p id="pname" aria-live="polite"></p>
+  <button id="pok"></button>
+  <p id="plater"></p>
+</div>
+<div id="menu"></div>
+<div id="lights"></div>
+<canvas id="snowc" aria-hidden="true"></canvas>
+<div id="load"><img id="loadImg" alt=""><span data-t="loading"></span></div>
+<script src="i18n.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let lang = 'en', saved = false, lastUpdate;
+const t = (key, vars) => I18N.translate(lang, key, vars);
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let data, target, shownSection, drawn;
+
+// Ridisegna solo se qualcosa è cambiato davvero (force: per chiudere il campo Rinomina)
+function draw(s, force) {
+  if (!s) return;
+  const key = JSON.stringify(s);
+  if (!force && key === drawn) return;
+  drawn = key; data = s;
+  $('load').classList.toggle('show', !!s.loading);
+  const cur = s.accounts.find(a => a.id === s.current);
+  if (cur) $('loadImg').src = cur.type + '.png';
+  document.body.classList.toggle('open', s.open);
+  strip(s);
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === s.section));
+  $('vname').textContent = t('folder') + s.vault.split(/[\\/]/).pop();
+  $('vname').title = s.vault;
+  const shown = s.accounts.filter(a => a.type === s.section);
+  const groups = [[t('pinned'), shown.filter(a => a.pinned)], [t('accounts'), shown.filter(a => !a.pinned)]];
+  $('list').replaceChildren(...groups.filter(g => g[1].length).flatMap(([label, list]) =>
+    [el('h2', { textContent: label }), ...list.map(row)]));
+  $('tabs').style.setProperty('--tab', ['claude', 'chatgpt', 'gemini'].indexOf(s.section));
+  [...$('list').children].forEach((n, i) => n.style.setProperty('--i', i));
+  if (shownSection !== s.section) {
+    shownSection = s.section;
+    $('list').classList.add('enter');
+    setTimeout(() => $('list').classList.remove('enter'), 700);
+  }
+}
+
+const seen = new Set();
+function strip(s) {
+  $('strip').replaceChildren(...s.tabs.flatMap(item => {
+    const a = s.accounts.find(x => x.id === item.id);
+    if (!a) return [];
+    const main = el('button', { className: 'main', title: a.name },
+      el('img', { className: 'av', src: a.type + '.png', alt: '' }),
+      el('span', { className: 'label', textContent: item.title || a.name }));
+    main.onclick = async () => draw(await hub('select', a.id));
+    const x = el('button', { className: 'x', textContent: '✕', title: t('close') });
+    x.onclick = async () => { seen.delete(a.id); draw(await hub('close', a.id)); };
+    main.onauxclick = e => { if (e.button === 1) x.click(); };
+    const tab = el('div', { className: 'tab' + (a.id === s.current ? ' on' : '') + (seen.has(a.id) ? '' : ' fresh') }, main, x);
+    seen.add(a.id);
+    return [tab];
+  }));
+}
+
+function row(a) {
+  const main = el('button', { className: 'main' },
+    el('img', { className: 'av', src: a.type + '.png', alt: '' }), a.name);
+  main.onclick = async () => draw(await hub('select', a.id));
+  const dots = el('button', { className: 'act', textContent: '•••', title: t('options') });
+  const r = el('div', { className: 'row' + (a.id === data.current ? ' on' : '') }, main, dots);
+  dots.onclick = e => { e.stopPropagation(); menu(a, r, e.clientY); };
+  r.oncontextmenu = e => { e.preventDefault(); menu(a, r, e.clientY); };
+  return r;
+}
+
+function rename(a, r) {
+  const i = el('input', { value: a.name });
+  i.onkeydown = async e => {
+    if (e.key === 'Enter') draw(await hub('rename', a.id, i.value.trim()), true);
+    if (e.key === 'Escape') draw(data, true);
+  };
+  i.onblur = () => draw(data, true);
+  r.replaceChildren(i); i.select();
+}
+
+const close = () => { $('menu').style.display = 'none'; target = null; };
+function menu(a, r, y) {
+  const item = (text, key, fn, cls = '') => {
+    const b = el('button', { className: cls }, text, el('kbd', { textContent: key }));
+    b.onclick = e => { e.stopPropagation(); fn(b); };
+    return b;
+  };
+  const pin = item(t(a.pinned ? 'unpin' : 'pin'), 'P', async () => { close(); draw(await hub('pin', a.id)); });
+  const ren = item(t('rename'), 'R', () => { close(); rename(a, r); });
+  const del = item(t('remove'), '', async b => {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.firstChild.textContent = t('sure'); return; }
+    close(); draw(await hub('remove', a.id));
+  }, 'danger');
+  target = { p: pin, r: ren };
+  const m = $('menu');
+  m.replaceChildren(pin, ren, el('hr'), del);
+  m.style.display = 'block';
+  m.style.left = '40px';
+  m.style.top = Math.min(y + 8, innerHeight - m.offsetHeight - 8) + 'px';
+}
+
+document.onclick = close;
+document.onkeydown = e => {
+  if (!$('picker').hidden) return pickerKey(e);
+  if (e.key === 'Escape') close();
+  else if (target && target[e.key]) { e.preventDefault(); target[e.key].click(); }
+};
+document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = async () => draw(await hub(b.dataset.cmd)));
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = async () => draw(await hub('section', b.dataset.tab)));
+$('add').onclick = () => { $('new').classList.toggle('show'); $('name').focus(); };
+$('name').onkeydown = async e => {
+  if (e.key !== 'Enter') return;
+  draw(await hub('add', $('name').value.trim()));
+  $('name').value = ''; $('new').classList.remove('show');
+};
+$('save').onclick = async () => { $('msg').textContent = await hub('save') ? t('saved') : t('openFirst'); };
+$('link').onkeydown = e => { if (e.key === 'Enter') { hub('open', e.target.value.trim()).then(m => $('lmsg').textContent = m); e.target.value = ''; } };
+
+const cv = $('snowc'), cx = cv.getContext('2d'), SNOW_W = 270;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const rnd = (a, b) => a + Math.random() * (b - a);
+let flakes = [], frame = 0, last = 0;
+function flake(y) {
+  const r = Math.random() < .88 ? rnd(.5, 1.2) : rnd(1.4, 2.3); // tanti piccoli, pochi grandi
+  return { x: rnd(0, SNOW_W), y, r, speed: rnd(7, 14) + r * 9, alpha: rnd(.25, .8),
+    phase: rnd(0, 6.3), sway: rnd(3, 14), turn: rnd(0, 3.14), flat: rnd(.55, 1) };
+}
+function paint(dt) {
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+  cx.fillStyle = '#fff';
+  for (const f of flakes) {
+    f.y += f.speed * dt; f.phase += dt * .8; f.turn += dt * .5;
+    if (f.y > innerHeight + 4) Object.assign(f, flake(-4));
+    cx.globalAlpha = f.alpha;
+    cx.beginPath();
+    cx.ellipse(f.x + Math.sin(f.phase) * f.sway, f.y, f.r, f.r * f.flat, f.turn, 0, 7);
+    cx.fill();
+  }
+}
+// 30 fotogrammi al secondo bastano e consumano la metà
+function tick(now) {
+  frame = requestAnimationFrame(tick);
+  if (now - last < 49 || !document.body.classList.contains('open')) return;
+  paint(Math.min((now - last) / 1000, .1));
+  last = now;
+}
+// Parte solo con tema e neve accesi; fuori dall'app resta ferma
+function snow() {
+  cancelAnimationFrame(frame);
+  const c = document.body.classList;
+  if (!c.contains('xmas') || !c.contains('snow') || calm.matches) return cx.clearRect(0, 0, innerWidth, innerHeight);
+  if (c.contains('idle')) return;
+  last = performance.now();
+  frame = requestAnimationFrame(tick);
+}
+function sizeSnow() {
+  cv.width = SNOW_W * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  flakes = Array.from({ length: Math.round(SNOW_W * innerHeight / 7000) }, () => flake(rnd(0, innerHeight)));
+  paint(0);
+  snow();
+}
+addEventListener('resize', sizeSnow);
+calm.onchange = snow;
+for (const k of ['xmas', 'snow']) {
+  let on = k === 'xmas';
+  try { const v = localStorage.getItem(k); if (v !== null) on = v === '1'; } catch {}
+  const apply = v => { document.body.classList.toggle(k, v); snow(); };
+  $(k).checked = on; apply(on);
+  $(k).onchange = e => { apply(e.target.checked); if (k === 'xmas') $('snow').disabled = !e.target.checked; try { localStorage.setItem(k, e.target.checked ? '1' : '0'); } catch {} };
+}
+$('snow').disabled = !$('xmas').checked;
+// La neve sul bordo dei riquadri è la stessa del pulsante di aggiornamento
+document.querySelectorAll('.card, #add').forEach(c => c.prepend($('upd').querySelector('.cap').cloneNode(true)));
+$('gear').onclick = () => {
+  const on = document.querySelector('aside').classList.toggle('cfg');
+  $('gear').querySelector('span').textContent = t(on ? 'accountsBack' : 'settings');
+};
+onIdle(v => { document.body.classList.toggle('idle', v); snow(); });
+sizeSnow();
+
+hub('auto').then(v => $('auto').checked = v);
+$('auto').onchange = e => hub('auto', e.target.checked);
+$('token').onkeydown = async e => { if (e.key !== 'Enter') return; const t = e.target.value.trim(); e.target.value = ''; $('umsg').textContent = await hub('token', t); };
+
+// Il pulsante sopra Impostazioni c'è solo se c'è un aggiornamento
+function drawUpdate(u) {
+  lastUpdate = u;
+  const key = { loading: 'downloading', ready: 'ready', installing: 'installing', error: 'failed' }[u.status];
+  const text = key && t(key, { v: u.version, p: u.percent });
+  const b = $('upd');
+  b.hidden = !text;
+  $('uv').textContent = 'v' + u.current;
+  $('ver').textContent = t('version') + u.current;
+  $('ut').textContent = text || '';
+  b.disabled = u.status === 'loading' || u.status === 'installing';
+  b.classList.toggle('busy', u.status === 'installing');
+  $('bar').hidden = !b.disabled;
+  $('bar').firstChild.style.width = (u.percent || 0) + '%';
+  $('tok').hidden = u.status !== 'token';
+  if (u.status === 'token') $('umsg').textContent = t('badToken');
+  else $('umsg').textContent = '';
+}
+$('upd').onclick = () => hub('update');
+onUpdate(drawUpdate);
+hub('updateState').then(drawUpdate);
+onState(s => draw(s));
+
+// Bandiere disegnate qui: Windows non mostra le emoji delle bandiere
+const svg = body => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" preserveAspectRatio="none">${body}</svg>`);
+const rect = (x, w, c, y = 0, h = 40) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+const star = (x, y, r) => `<polygon fill="#ffde00" points="${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, d = i % 2 ? r * .38 : r; return `${x + d * Math.sin(a)},${y - d * Math.cos(a)}`; }).join(' ')}"/>`;
+const FLAGS = {
+  en: svg(rect(0, 60, '#012169') + '<path d="M0 0 60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 60 40M60 0 0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="8"/>'),
+  it: svg(rect(0, 20, '#009246') + rect(20, 20, '#fff') + rect(40, 20, '#ce2b37')),
+  ru: svg(rect(0, 60, '#fff') + rect(0, 60, '#0039a6', 13.3, 13.4) + rect(0, 60, '#d52b1e', 26.7, 13.3)),
+  zh: svg(rect(0, 60, '#de2910') + star(10, 10, 6) + star(20, 4, 2) + star(24, 8, 2) + star(24, 14, 2) + star(20, 18, 2)),
+  fr: svg(rect(0, 20, '#0055a4') + rect(20, 20, '#fff') + rect(40, 20, '#ef4135'))
+};
+
+function translatePage() {
+  document.documentElement.lang = I18N.LANGS.find(l => l.id === lang).locale;
+  for (const n of document.querySelectorAll('[data-t]')) n.textContent = t(n.dataset.t);
+  for (const n of document.querySelectorAll('[data-tt]')) n.title = t(n.dataset.tt);
+  for (const n of document.querySelectorAll('[data-tp]')) n.placeholder = t(n.dataset.tp);
+  for (const n of document.querySelectorAll('[data-ta]')) n.setAttribute('aria-label', t(n.dataset.ta));
+  $('gear').querySelector('span').textContent = t(document.querySelector('aside').classList.contains('cfg') ? 'accountsBack' : 'settings');
+  $('langName').textContent = I18N.LANGS.find(l => l.id === lang).name;
+  $('langFlag').src = FLAGS[lang];
+  $('msg').textContent = $('lmsg').textContent = '';
+  if (lastUpdate) drawUpdate(lastUpdate);
+  if (data) draw(data, true);
+}
+
+// Carosello: al centro la lingua scelta, ai lati la precedente e la successiva
+const N = I18N.LANGS.length;
+let pick = 0;
+const cards = I18N.LANGS.map((l, i) => {
+  const b = el('button', { className: 'flag', tabIndex: -1 }, el('img', { src: FLAGS[l.id], alt: l.name }));
+  b.onclick = () => turn(i);
+  $('ring').append(b);
+  return b;
+});
+function turn(i) {
+  pick = (i + N) % N;
+  cards.forEach((c, j) => {
+    const d = ((j - pick + N + 2) % N) - 2, a = Math.abs(d); // da -2 a +2
+    c.style.transform = `translateX(${d * 185}px) translateZ(${a ? -170 * a : 40}px) rotateY(${d * -48}deg)`;
+    c.style.opacity = a < 2 ? 1 : 0;
+    c.style.pointerEvents = a < 2 ? 'auto' : 'none';
+    c.style.filter = a ? 'brightness(.6)' : 'none';
+    c.style.zIndex = 3 - a;
+  });
+  // La schermata si traduce subito nella lingua al centro
+  const l = I18N.LANGS[pick], say = k => I18N.translate(l.id, k);
+  $('picker').lang = l.locale;
+  $('ptitle').textContent = say('choose');
+  $('pname').textContent = l.name;
+  $('pok').textContent = say('confirm');
+  $('plater').textContent = say('later');
+  $('prev').setAttribute('aria-label', say('prev'));
+  $('next').setAttribute('aria-label', say('next'));
+}
+function showPicker(on) {
+  $('picker').hidden = !on;
+  hub('cover', on); // nasconde la pagina dell'AI, che altrimenti starebbe sopra
+  if (on) { close(); turn(I18N.LANGS.findIndex(l => l.id === lang)); $('pok').focus(); }
+}
+async function choose() {
+  lang = await hub('lang', I18N.LANGS[pick].id);
+  saved = true;
+  translatePage();
+  showPicker(false);
+}
+function pickerKey(e) {
+  if (e.key === 'ArrowLeft') turn(pick - 1);
+  else if (e.key === 'ArrowRight') turn(pick + 1);
+  else if (e.key === 'Escape' && saved) showPicker(false);
+}
+$('prev').onclick = () => turn(pick - 1);
+$('next').onclick = () => turn(pick + 1);
+$('pok').onclick = choose;
+$('langBtn').onclick = () => showPicker(true);
+
+hub('lang').then(async v => {
+  saved = !!v;
+  lang = v || 'en'; // inglese come base
+  translatePage();
+  if (!saved) showPicker(true);
+  draw(await hub('state'));
+});
+</script>
+</body></html>

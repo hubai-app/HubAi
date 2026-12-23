@@ -1,0 +1,61 @@
+{
+  "name": "hub-ai",
+  "productName": "HubAI",
+  "version": "1.11.1",
+  "description": "Tutti i tuoi account AI in un'unica finestra",
+  "author": "HubAI",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "build": {
+    "appId": "local.hubai",
+    "compression": "normal",
+    "electronLanguages": [
+      "it",
+      "en-US",
+      "ru",
+      "fr",
+      "zh-CN"
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "i18n.js",
+      "index.html",
+      "package.json",
+      "icon.ico",
+      "claude.png",
+      "chatgpt.png",
+      "gemini.png"
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false,
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "HubAI-Setup-${version}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "nagyadam262-oss",
+      "repo": "HubAi",
+      "private": true,
+      "releaseType": "release"
+    },
+    "electronFuses": {
+      "enableCookieEncryption": true
+    }
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.1"
+  }
+}

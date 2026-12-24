@@ -1,8 +1,8 @@
 {
   "name": "hub-ai",
   "productName": "HubAI",
-  "version": "1.13.0",
-  "description": "Tutti i tuoi account AI in un'unica finestra",
+  "version": "2.0.0",
+  "description": "All your AI accounts in a single window",
   "author": "HubAI",
   "main": "main.js",
   "scripts": {
@@ -45,11 +45,14 @@
       "provider": "github",
       "owner": "nagyadam262-oss",
       "repo": "HubAi",
-      "private": true,
       "releaseType": "release"
     },
     "electronFuses": {
-      "enableCookieEncryption": true
+      "enableCookieEncryption": true,
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
     }
   },
   "dependencies": {

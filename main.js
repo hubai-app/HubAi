@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, session, shell, nativeTheme, dialog, clipboard, systemPreferences, safeStorage } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, shell, nativeTheme, dialog, clipboard, systemPreferences } = require('electron');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
@@ -263,15 +263,6 @@ function cover(on) {
 }
 ipcMain.handle('cover', (e, on) => cover(on));
 
-// Aggiornamento da GitHub privato: il token resta cifrato su questo PC
-ipcMain.handle('token', (e, token) => {
-  if (!token || !safeStorage.isEncryptionAvailable()) return t('tokenNot');
-  fs.writeFileSync(data('token.bin'), safeStorage.encryptString(token));
-  setUpd({});
-  checkUpdate();
-  return t('tokenSaved');
-});
-
 // Controlla e scarica da solo, in background: al clic resta solo da installare
 let upd = {}, checking = false, installing = false;
 const updInfo = () => ({ ...upd, current: app.getVersion() });
@@ -288,19 +279,16 @@ autoUpdater.on('error', () => { if (installing) { installing = false; setUpd({ s
 async function checkUpdate() {
   if (!app.isPackaged || upd.status === 'ready' || upd.status === 'installing') return '';
   if (checking) return t('checking');
-  let token;
-  try { token = safeStorage.decryptString(fs.readFileSync(data('token.bin'))); } catch { setUpd({ status: 'token' }); return t('badToken'); }
   checking = true;
   let msg = '';
   try {
-    autoUpdater.setFeedURL({ provider: 'github', owner: 'nagyadam262-oss', repo: 'HubAi', private: true, token });
+    autoUpdater.setFeedURL({ provider: 'github', owner: 'nagyadam262-oss', repo: 'HubAi', });
     const r = await autoUpdater.checkForUpdates();
     if (r?.isUpdateAvailable) await r.downloadPromise;
     else { setUpd({}); msg = t('upToDate', { v: r?.updateInfo?.version || '?' }); }
   } catch (e) {
     msg = t('checkFailed', { r: String(e?.code || e?.message || e).split('\n')[0].slice(0, 120) });
-    if (/\b(401|403|404)\b/.test(e?.message)) setUpd({ status: 'token' });
-    else if (upd.status === 'loading') setUpd({ status: 'error' });
+    if (upd.status === 'loading') setUpd({ status: 'error' });
     // Senza connessione non mostra nulla: riprova al prossimo giro
   }
   checking = false;
@@ -387,6 +375,11 @@ app.whenReady().then(() => {
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#202020', symbolColor: '#cccccc', height: TOP - 1 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false }
   });
+  // La finestra mostra solo l'interfaccia locale: niente navigazione né popup
+  win.webContents.on('will-navigate', e => e.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // Repository pubblico: il token delle versioni precedenti non serve più
+  fs.rmSync(data('token.bin'), { force: true });
   win.loadFile('index.html');
   // Cerca aggiornamenti appena si apre e poi ogni ora
   win.webContents.once('did-finish-load', checkUpdate);

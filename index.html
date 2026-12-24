@@ -289,7 +289,6 @@
     <section class="card">
       <h3 data-t="updates"></h3>
       <p class="hint" id="ver"></p>
-      <div id="tok" hidden><input id="token" type="password" data-tp="tokenPh" data-ta="tokenPh"></div>
       <button id="chk" class="primary" data-t="check"></button>
       <p class="status" id="umsg" role="status"></p>
     </section>
@@ -579,7 +578,6 @@ sizeSnow();
 
 hub('auto').then(v => $('auto').checked = v);
 $('auto').onchange = e => hub('auto', e.target.checked);
-$('token').onkeydown = async e => { if (e.key !== 'Enter') return; const t = e.target.value.trim(); e.target.value = ''; $('umsg').textContent = await hub('token', t); };
 
 // Il pulsante sopra Impostazioni c'è solo se c'è un aggiornamento
 function drawUpdate(u) {
@@ -595,9 +593,7 @@ function drawUpdate(u) {
   b.classList.toggle('busy', u.status === 'installing');
   $('bar').hidden = !b.disabled;
   $('bar').firstChild.style.width = (u.percent || 0) + '%';
-  $('tok').hidden = u.status !== 'token';
-  if (u.status === 'token') $('umsg').textContent = t('badToken');
-  else $('umsg').textContent = '';
+  $('umsg').textContent = '';
 }
 $('upd').onclick = () => hub('update');
 $('chk').onclick = async () => {

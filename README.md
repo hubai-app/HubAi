@@ -1,42 +1,56 @@
 # HubAI
 
-Tutti i tuoi account Claude, ChatGPT e Gemini in un’unica finestra per Windows.
+**All your Claude, ChatGPT and Gemini accounts in a single window.**
 
-## Funzioni
+HubAI is a desktop app for Windows that keeps every account in its own isolated session, so you can switch between them without signing out.
 
-- Più account per ogni servizio, ognuno con la propria sessione separata
-- Schede, account fissati e scorciatoie (Ctrl+1…9, Ctrl+W, Ctrl+B)
-- Salvataggio delle chat in Markdown in una vault Obsidian
-- Aggiornamenti automatici dalle Release di GitHub
-- Tema natalizio con neve (dalle Impostazioni)
-- 5 lingue (inglese, italiano, russo, cinese, francese), scelte al primo avvio e modificabili dalle Impostazioni
+## Features
 
-## Avvio
+- **Multiple accounts** per service, each with a separate session
+- **Tabs and pinned accounts**, reordered by drag and drop
+- **Continue on another account:** carry the current conversation into a new chat. The button appears when a usage limit is detected, or from the account’s right-click menu
+- **Obsidian-friendly backups:** chats are saved as Markdown files
+- **Five languages:** English, Italian, Russian, Chinese and French
+- **Christmas theme** with optional snow
+- **Automatic updates** from GitHub Releases
 
-Serve [Node.js LTS](https://nodejs.org).
+## Installation
+
+1. Download `HubAI-Setup-x.y.z.exe` from the [latest release](https://github.com/nagyadam262-oss/HubAi/releases/latest).
+2. Run it.
+
+The installer is not code-signed, so Windows SmartScreen may show a warning. Only run installers downloaded from this repository.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl` + `1`…`9` | Open an account |
+| `Ctrl` + `W` | Close the current tab |
+| `Ctrl` + `B` | Show or hide the sidebar |
+
+## Privacy
+
+- HubAI has no servers of its own and collects no analytics.
+- You sign in directly on each provider’s website. Sessions are stored on your computer.
+- Saved chats are **plain, unencrypted text files** in your vault. Auto-save can be turned off in Settings.
+- “Continue on another account” sends the conversation to the provider of the account you choose, once you press Enter. The text is also copied to your clipboard.
+
+## Responsible use
+
+Using several accounts, or moving to another one after reaching a usage limit, may be restricted by a provider’s terms of service. Check the terms of each service you use; you are responsible for complying with them.
+
+## Build from source
+
+Requires [Node.js LTS](https://nodejs.org).
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
-Per creare l’installer su Windows: doppio clic su `CREA-EXE.bat`.
+To build the Windows installer, run `npm run dist`.
 
-## Pubblicare una versione
+## Disclaimer
 
-1. Aumenta `version` in `package.json` e `package-lock.json` (`npm version 1.10.1 --no-git-tag-version`).
-2. Fai commit e push.
-3. Crea il tag con lo stesso numero:
-
-```bash
-git tag v1.10.1
-git push origin v1.10.1
-```
-
-GitHub Actions compila l’installer e crea la Release. In alternativa usa `PUBBLICA.bat`.
-
-L’app cerca gli aggiornamenti in `nagyadam262-oss/HubAi` (repository privato) e al primo avvio chiede un token con permesso di sola lettura sui contenuti. Non inserire mai token nei file del progetto.
-
-## Nota
-
-Progetto indipendente, non affiliato ad Anthropic, OpenAI o Google. Nomi e loghi appartengono ai rispettivi proprietari.
+HubAI is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI or Google. All names and logos belong to their respective owners.

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HubAI · All your AI accounts in one window</title>
+<meta name="description" content="A Windows app that keeps your Claude, ChatGPT and Gemini accounts in one window.">
+<style>
+:root{--bg:#fff8f3;--card:#fff;--ink:#2a1015;--soft:#76565c;--red:#a3213a;--gold:#c8922c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#18090d;--card:#2a1117;--ink:#fbeff0;--soft:#c9a9ae;--red:#c4304a;--gold:#ffd166;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,sans-serif}
+.lights{height:12px;background:radial-gradient(circle,#ff5a5f 4px,#0000 5px) 0 0/72px 12px,radial-gradient(circle,#3bbf6e 4px,#0000 5px) 24px 0/72px 12px,radial-gradient(circle,#e8ac3c 4px,#0000 5px) 48px 0/72px 12px}
+main{max-width:940px;margin:auto;padding:24px}
+header{text-align:center;padding:56px 0}
+h1{font:700 clamp(44px,9vw,76px)/1.1 Georgia,serif;margin:0}
+h1 span{color:var(--red)}
+.lead{font-size:21px;color:var(--soft);max-width:560px;margin:14px auto 28px}
+.btn{display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:700;padding:14px 34px;border-radius:14px;box-shadow:inset 0 -4px 0 #ffd166}
+small{display:block;margin-top:12px;color:var(--soft)}
+h2{font:700 30px Georgia,serif;text-align:center;margin:40px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+article,.box{background:var(--card);border:1px solid #c8922c55;border-radius:16px;padding:20px}
+article i{font-style:normal;font-size:28px}
+h3{margin:8px 0 4px;color:var(--gold)}
+p{margin:8px 0}
+a{color:var(--red)}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:40px 0}
+</style>
+</head>
+<body>
+<div class="lights"></div>
+<main>
+<header>
+<h1>Hub<span>AI</span></h1>
+<p class="lead">All your Claude, ChatGPT and Gemini accounts in a single window.</p>
+<a class="btn" href="https://github.com/nagyadam262-oss/HubAi/releases/latest">Download for Windows</a>
+<small>Free download. The installer is not code-signed, so Windows SmartScreen may warn you.</small>
+</header>
+<h2>What it does</h2>
+<div class="grid"><article><i aria-hidden="true">🗂️</i><h3>Many accounts</h3><p>Each one keeps its own separate session.</p></article><article><i aria-hidden="true">↪️</i><h3>Continue elsewhere</h3><p>Carry a conversation into a chat on another account.</p></article><article><i aria-hidden="true">✋</i><h3>Drag and drop</h3><p>Arrange tabs and accounts the way you like.</p></article><article><i aria-hidden="true">📝</i><h3>Markdown backups</h3><p>Chats are saved to a folder you can open with Obsidian.</p></article><article><i aria-hidden="true">🌍</i><h3>Five languages</h3><p>English, Italian, Russian, Chinese and French.</p></article><article><i aria-hidden="true">🎄</i><h3>Christmas theme</h3><p>Lights and snow, or a clean dark look.</p></article></div>
+<h2>Your data</h2>
+<div class="box">
+<p>HubAI has no servers of its own and collects no analytics. You sign in on each provider’s website, and sessions stay on your computer.</p>
+<p>Saved chats are plain, unencrypted files. You can turn auto-save off in Settings.</p>
+<p>Using several accounts, or switching after a usage limit, may be restricted by a provider’s terms. Check them before you do.</p>
+</div>
+<footer>Independent project, not affiliated with Anthropic, OpenAI or Google.<br><a href="https://github.com/nagyadam262-oss/HubAi">Source code on GitHub</a></footer>
+</main>
+</body>
+</html>

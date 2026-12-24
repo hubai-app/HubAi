@@ -429,7 +429,7 @@ app.whenReady().then(() => {
     const expired = Object.keys(limited).filter(id => limited[id].until <= Date.now());
     if (expired.length) { expired.forEach(release); push(); }
     const id = current, v = views.get(id);
-    if (!v || !v.ready || covered || win.isMinimized()) return;
+    if (!v || !v.ready || covered || !win.isFocused()) return;
     const hit = await v.webContents.executeJavaScript(LIMIT).catch(() => null);
     if (!hit || limited[id] || ignored[id] === hit) return;
     limited[id] = limitInfo(hit); storeLimits(); push();

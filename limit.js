@@ -5,13 +5,19 @@ const LIMIT = () => {
   const skip = 'nav,aside,[contenteditable="true"],textarea,[data-testid="user-message"],.font-claude-response,.font-claude-message,[data-message-author-role],message-content,user-query';
   const box = [...document.querySelectorAll('[contenteditable="true"], textarea')].find(e => e.offsetParent && e.clientWidth > 200);
   const top = box && box.getBoundingClientRect().top;
-  const hit = [...document.querySelectorAll('div,p,span')].find(e => {
+  const near = new Set(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const p = n.parentElement;
+    if (p && !p.closest('script,style,' + skip)) { near.add(p); if (p.parentElement) near.add(p.parentElement); }
+  }
+  const hits = [...near].filter(e => {
     const text = e.textContent;
     if (text.length > 220 || !re.test(text) || e.closest(skip)) return false;
     const r = e.getBoundingClientRect();
     // l'avviso sta vicino alla casella del messaggio
     return r.height > 0 && (!box || Math.abs(top - r.bottom) < 260);
   });
-  return hit ? hit.textContent : ''; // il testo dell'avviso, per leggere l'orario
+  // il testo più lungo è l'avviso intero, con l'orario
+  return hits.map(e => e.textContent).sort((a, b) => b.length - a.length)[0] || '';
 };
 module.exports = `(${LIMIT})()`;

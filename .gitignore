@@ -5,3 +5,9 @@ dist/
 token.bin
 .DS_Store
 Thumbs.db
+.env.*
+*.pem
+*.key
+*.pfx
+*.zip
+HubAI-Vault/

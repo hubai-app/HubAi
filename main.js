@@ -75,7 +75,7 @@ const hour24 = () => prefs.hour24 ?? prefs.lang === 'it';
 const clock = ms => new Date(ms).toLocaleTimeString(locale(), { hour: hour24() ? '2-digit' : 'numeric', minute: '2-digit', hourCycle: hour24() ? 'h23' : 'h12' });
 // L'orario si formatta al momento, così segue lingua e impostazione
 const shownLimits = () => Object.fromEntries(Object.entries(limited).map(([id, l]) => [id, l.time ? { ...l, time: clock(l.until) } : l]));
-const BAR = 56; // casella unica sotto le chat affiancate
+const BAR = 70, BAR_SHUT = 22; // casella unica sotto le chat affiancate: aperta o abbassata
 const SIDEBAR = 270, TOP = 48, GAP = 6;
 let tabs = [];
 const titles = {}, lastUrl = {};
@@ -137,7 +137,7 @@ function layout(offset = 0) {
   const x = open ? SIDEBAR : GAP;
   const width = Math.max(w - x - GAP, 0), height = Math.max(h - TOP - GAP, 0);
   const half = Math.max(Math.floor((width - GAP) / 2), 0);
-  const place = (id, right) => views.get(id)?.setBounds({ x: x + offset + (split && right ? half + GAP : 0), y: TOP, width: split ? half : width, height: split ? Math.max(height - BAR, 0) : height });
+  const place = (id, right) => views.get(id)?.setBounds({ x: x + offset + (split && right ? half + GAP : 0), y: TOP, width: split ? half : width, height: split ? Math.max(height - (prefs.duoShut ? BAR_SHUT : BAR), 0) : height });
   place(current, currentRight);
   if (split) place(split, !currentRight);
 }
@@ -273,7 +273,7 @@ function showSection(type) {
   beside(null); detach(); current = null; section = type; push();
 }
 
-const state = () => ({ limit: !!limited[current], limits: shownLimits(), split, tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
+const state = () => ({ limit: !!limited[current], limits: shownLimits(), split, duoShut: !!prefs.duoShut, tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
 const push = () => { if (!win.isDestroyed()) { win.webContents.send('state', state()); remember(); } };
 let lastSession = '';
 function remember() {
@@ -542,6 +542,10 @@ ipcMain.handle('both', async (e, text) => {
   }
   views.get(ids[0])?.webContents.focus();
   return done;
+});
+// Tira su o abbassa la casella delle due chat, e se lo ricorda
+ipcMain.handle('duobar', (e, shut) => {
+  prefs.duoShut = !!shut; save('prefs.json', prefs); layout(); push();
 });
 ipcMain.handle('news', (e, seen) => {
   if (!prefs.lang || prefs.seen === app.getVersion()) return false;

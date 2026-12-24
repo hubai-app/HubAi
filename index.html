@@ -292,15 +292,18 @@
   @keyframes slide{to{transform:translateX(122%)}}
   @keyframes drift{to{translate:0 200px}}
   .row .when{display:grid;text-align:right;line-height:1.25}
-  #duobar{position:fixed;left:6px;right:6px;bottom:6px;height:50px;display:flex;gap:8px;align-items:center;z-index:4}
+  #duobar{position:fixed;left:6px;right:6px;bottom:6px;height:66px;z-index:4}
+  #duobar.shut{height:18px}
+  #grip{width:100%;height:16px;padding:0;justify-content:center;border-radius:8px;touch-action:none;cursor:ns-resize}
+  #grip i{width:44px;height:4px;border-radius:4px;background:#666;transition:width .2s,background .2s}
+  #grip:hover i,#grip:focus-visible i{width:72px;background:#8ab4f8}
+  .xmas #grip:hover i,.xmas #grip:focus-visible i{background:#ffd166}
+  #duorow{display:flex;gap:8px;align-items:center;height:50px;animation:rise .25s ease-out}
+  .shut #duorow{display:none}
   .open #duobar{left:270px}
   #both{flex:1;height:44px;resize:none;background:#262626;color:inherit;font:inherit;border:1px solid #444;border-radius:10px;padding:11px 12px;outline:0}
   #bothMsg{font-size:12px;color:#aaa;max-width:200px}
   .xmas #both{border-color:#ffd16666}
-  #newsbox{padding:16px 20px}
-  #newsbox li{margin:8px 0}
-  #newsok{justify-content:center;background:#8ab4f8;color:#0e1726;font-weight:700}
-  .xmas #newsok{background:#fff;color:#85192a}
   #fw{position:fixed;inset:0;z-index:40;pointer-events:none}
   #amount{padding:0;accent-color:#ffd166}
   /* Due chat affiancate */
@@ -325,6 +328,24 @@
   .xmas #pres button.sel,.xmas #pres button:hover{background:#ffffff26}
   .xmas #pres h2{color:#ffd166}
   .xmas #pres small,.xmas #pres kbd{color:#f6d5d9}
+  /* Riquadro delle novità */
+  #news{align-items:center;padding:20px}
+  #newsbox{width:min(420px,100%);max-height:100%;overflow:auto;padding:0 16px 16px;gap:10px;border-radius:20px}
+  #newshead{display:flex;align-items:center;gap:14px;margin:0 -16px;padding:20px 20px 16px;flex:none;background:radial-gradient(circle at 52px 50%,#8a7dff66,#3fd6e022 30%,#0000 62%)}
+  #newshead img{width:64px;height:64px;object-fit:contain}
+  #newshead h2{margin:0;font-size:24px;color:#fff}
+  #newshead p{margin:2px 0 0;font-size:12px;color:#a5a5a5}
+  #newsbox ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+  #newsbox li{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:12px;background:#ffffff0a;line-height:1.35;animation:in .3s both;animation-delay:calc(var(--i)*60ms)}
+  #newsbox li i{display:grid;place-content:center;width:34px;height:34px;flex:none;border-radius:10px;background:#8ab4f826;color:#8ab4f8}
+  #newsok{justify-content:center;flex:none;padding:10px;margin-top:4px;border-radius:12px;background:#8ab4f8;color:#0e1726;font-weight:700}
+  #newsok:hover{background:#a3c4fa}
+  .xmas #newshead{background:radial-gradient(circle at 52px 50%,#ffd16655,#0000 55%)}
+  .xmas #newshead p{color:#f6d5d9}
+  .xmas #newsbox li{background:#0003}
+  .xmas #newsbox li i{background:#ffd16622;color:#ffd166}
+  .xmas #newsok{background:#fff;color:#85192a;box-shadow:inset 0 -4px 0 #ffd166}
+  .xmas #newsok:hover{background:#fff4d6}
 </style>
 <body class="open">
 <div id="splash" aria-hidden="true">
@@ -411,8 +432,8 @@
   <p id="plater"></p>
 </div>
 <div id="pal" hidden><div id="palbox"><input id="pq" data-tp="searchPh" autocomplete="off"><div id="pres"></div></div></div>
-<div id="duobar" hidden><textarea id="both" data-tp="bothPh"></textarea><span id="bothMsg" role="status"></span></div>
-<div id="news" hidden><div id="newsbox" role="dialog" aria-modal="true"><h2 data-t="newsTitle"></h2><ul><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="n4"></li><li data-t="n5"></li></ul><button id="newsok" data-t="ok"></button></div></div>
+<div id="duobar" hidden><button id="grip"><i></i></button><div id="duorow"><textarea id="both" data-tp="bothPh"></textarea><span id="bothMsg" role="status"></span></div></div>
+<div id="news" hidden><div id="newsbox" role="dialog" aria-modal="true"><div id="newshead"><img src="logo.png" alt=""><div><h2 data-t="newsTitle"></h2><p id="newsv"></p></div></div><ul><li style="--i:0"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="14" rx="2"/><rect x="14" y="5" width="7" height="14" rx="2"/></svg></i><span data-t="n1"></span></li><li style="--i:1"><i><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></i><span data-t="n2"></span></li><li style="--i:2"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></i><span data-t="n3"></span></li><li style="--i:3"><i><svg viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M6 6l3 3m6 6 3 3M18 6l-3 3m-6 6-3 3"/></svg></i><span data-t="n4"></span></li><li style="--i:4"><i><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></i><span data-t="n5"></span></li></ul><button id="newsok" data-t="ok"></button></div></div>
 <canvas id="fw" hidden aria-hidden="true"></canvas>
 <div id="menu"></div>
 <div id="lights"></div>
@@ -440,6 +461,10 @@ function draw(s, force) {
   const next = freeAccount();
   $('cont').querySelector('b').textContent = next ? t('contOn', { n: next.name }) : t('cont');
   $('duobar').hidden = !s.split;
+  $('duobar').classList.toggle('shut', !!s.duoShut);
+  $('grip').title = t(s.duoShut ? 'barUp' : 'barDown');
+  $('grip').setAttribute('aria-label', $('grip').title);
+  $('grip').setAttribute('aria-expanded', !s.duoShut);
   $('load').classList.toggle('show', !!s.loading);
   const cur = s.accounts.find(a => a.id === s.current);
   if (cur) $('loadImg').src = cur.type + '.png';
@@ -633,12 +658,27 @@ $('cont').onclick = async e => {
   $('cmsg').textContent = t('preparing');
   $('cmsg').textContent = await hub('continue', next.id);
 };
+// Linguetta: clic per alternare, oppure trascina su o giù
+let gripY = null;
+const setBar = async shut => { await hub('duobar', shut); if (!shut) $('both').focus(); };
+$('grip').onpointerdown = e => { if (e.button) return; gripY = e.clientY; $('grip').setPointerCapture(e.pointerId); };
+$('grip').onpointerup = e => {
+  if (gripY === null) return;
+  const dy = e.clientY - gripY; gripY = null;
+  setBar(Math.abs(dy) < 6 ? !data.duoShut : dy > 0);
+};
+$('grip').onpointercancel = () => gripY = null;
+$('grip').onclick = e => { if (!e.detail) setBar(!data.duoShut); }; // tastiera
+let bothTimer;
 $('both').onkeydown = async e => {
+  if (e.key === 'Escape') { e.stopPropagation(); return setBar(true); }
   if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
   e.preventDefault();
   const n = await hub('both', $('both').value);
   $('bothMsg').textContent = t(n === 2 ? 'bothDone' : 'bothFail');
   if (n === 2) $('both').value = '';
+  clearTimeout(bothTimer);
+  bothTimer = setTimeout(() => $('bothMsg').textContent = '', 5000);
 };
 
 document.onclick = close;
@@ -759,6 +799,8 @@ waitMidnight();
 async function showNews() {
   if (!$('picker').hidden || !await hub('news')) return;
   await hub('palette', true);
+  $('newsv').textContent = `HubAI ${lastUpdate?.current || ''}`;
+  if (document.body.classList.contains('xmas')) $('newshead').querySelector('img').src = 'logo-xmas.png';
   $('news').hidden = false;
   $('newsok').focus();
 }

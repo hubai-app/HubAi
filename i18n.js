@@ -32,6 +32,8 @@
     inH: ["in {h} h {m} min", "tra {h} h {m} min", "через {h} ч {m} мин", "{h} 小时 {m} 分钟后", "dans {h} h {m} min"],
     inM: ["in {m} min", "tra {m} min", "через {m} мин", "{m} 分钟后", "dans {m} min"],
     amounts: ["Light snow|Normal snow|Heavy snow", "Poca neve|Neve normale|Tanta neve", "Мало снега|Обычный снег|Много снега", "小雪|中雪|大雪", "Peu de neige|Neige normale|Beaucoup de neige"],
+    barUp: ["Show the shared box", "Tira su la casella", "Показать поле", "显示输入框", "Afficher la zone"],
+    barDown: ["Hide the shared box", "Abbassa la casella", "Скрыть поле", "收起输入框", "Masquer la zone"],
     bothPh: ["Write to both chats · Enter", "Scrivi in entrambe le chat · Invio", "Написать в оба чата · Enter", "同时写入两个对话 · 回车", "Écrire dans les deux · Entrée"],
     bothDone: ["Inserted: press Enter in each chat", "Inserito: premi Invio in ogni chat", "Вставлено: нажмите Enter в каждом", "已插入：在每个对话中按回车", "Inséré : Entrée dans chaque discussion"],
     bothFail: ["Not inserted in both: check the chats", "Non inserito in entrambe: controlla le chat", "Вставлено не везде: проверьте чаты", "未能全部插入：请检查", "Pas inséré partout : vérifiez"],

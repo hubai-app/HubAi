@@ -16,7 +16,7 @@ HubAI is a desktop app for Windows that keeps every account in its own isolated 
 
 ## Installation
 
-1. Download `HubAI-Setup-x.y.z.exe` from the [latest release](https://github.com/nagyadam262-oss/HubAi/releases/latest).
+1. Download `HubAI-Setup-x.y.z.exe` from the [latest release](https://github.com/hubai-app/HubAi/releases/latest).
 2. Run it.
 
 The installer is not code-signed, so Windows SmartScreen may show a warning. Only run installers downloaded from this repository.

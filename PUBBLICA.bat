@@ -5,12 +5,12 @@ where node >nul 2>nul || (echo Installa prima Node.js LTS da https://nodejs.org 
 for /f "delims=" %%v in ('node -p "require('./package.json').version"') do set "V=%%v"
 set "P=%TEMP%\hubai-pubblica"
 if exist "%P%" rmdir /s /q "%P%"
-git clone https://github.com/nagyadam262-oss/HubAi.git "%P%" || goto errore
+git clone https://github.com/hubai-app/HubAi.git "%P%" || goto errore
 robocopy . "%P%" /e /xd node_modules dist .git /xf *.log token.bin .env >nul
 if errorlevel 8 goto errore
 cd /d "%P%"
-git config user.name >nul || git config user.name "nagyadam262-oss"
-git config user.email >nul || git config user.email "nagyadam262-oss@users.noreply.github.com"
+git config user.name >nul || git config user.name "hubai-app"
+git config user.email >nul || git config user.email "hubai-app@users.noreply.github.com"
 git add -A
 git diff --cached --quiet || git commit -m "HubAI %V%" || goto errore
 git push origin HEAD || goto errore

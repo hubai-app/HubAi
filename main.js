@@ -315,7 +315,7 @@ async function checkUpdate() {
   checking = true;
   let msg = '';
   try {
-    autoUpdater.setFeedURL({ provider: 'github', owner: 'nagyadam262-oss', repo: 'HubAi', });
+    autoUpdater.setFeedURL({ provider: 'github', owner: 'hubai-app', repo: 'HubAi', });
     const r = await autoUpdater.checkForUpdates();
     if (r?.isUpdateAvailable) await r.downloadPromise;
     else { setUpd({}); msg = t('upToDate', { v: r?.updateInfo?.version || '?' }); }

@@ -78,7 +78,7 @@
   aside{position:relative;overflow:hidden}
   #settings{display:none;flex:1;overflow:auto;align-content:start;gap:2px}
   .cfg #settings{display:grid}
-  .cfg #tabs,.cfg #add,.cfg #new,.cfg #list{display:none}
+  .cfg #cont,.cfg #cmsg,.cfg #tabs,.cfg #add,.cfg #new,.cfg #list{display:none}
   #load{position:fixed;top:48px;left:6px;right:6px;bottom:6px;border-radius:12px;background:#141414;display:none;place-content:center;justify-items:center;gap:12px;color:#999}
   .open #load{left:270px}
   #load.show{display:grid}
@@ -185,6 +185,14 @@
   .xmas #add:hover{background:linear-gradient(#cc3349,#961d30)}
   .xmas #add svg:not(.cap){color:#ffd166}
   .xmas #add .cap{display:block}
+  #cont{justify-content:center;margin:4px 0;border-radius:12px;box-shadow:inset 0 0 0 1px #8ab4f866;color:#8ab4f8;line-height:1.25}
+  #cont:hover{background:#8ab4f81f}
+  #cont svg{flex:none}
+  #cmsg{margin:0;text-align:center;font-size:12px;color:#bbb}
+  #cmsg:empty{display:none}
+  .xmas #cont{box-shadow:inset 0 0 0 1px #ffd166;color:#ffd166}
+  .xmas #cont:hover{background:#97243a;color:#fff}
+  .xmas #cmsg{color:#f6d5d9}
   .xmas #new input{border-color:#ffd16655}
   .xmas #new input:focus{border-color:#ffd166}
   .xmas #list h2{color:#ffd166}
@@ -236,6 +244,8 @@
   <div id="tabs"><button data-tab="claude">Claude</button><button data-tab="chatgpt">GPT</button><button data-tab="gemini">Gemini</button><svg class="cap" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8C1 4 4 3 8 3C15 1 22 4 31 3C40 1 47 2 55 3C64 4 70 1 79 2C87 3 93 2 96 4C99 5 100 7 100 8C93 6 88 7 80 5.5C70 4.5 66 7 55 5.5C45 4.5 38 6.5 28 5.5C18 4.5 9 6 0 8Z"/></svg></div>
   <button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="newAccount">Nuovo account</span></button>
   <div id="new"><input id="name" data-tp="namePh"></div>
+  <button id="cont"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span data-t="cont"></span></button>
+  <p id="cmsg" role="status"></p>
   <div id="list"></div>
   <div id="settings">
     <h2 data-t="settings"></h2>
@@ -388,6 +398,30 @@ function menu(a, r, y) {
   m.style.top = Math.min(y + 8, innerHeight - m.offsetHeight - 8) + 'px';
 }
 
+// Continua su un altro account: elenco degli altri account nel menu
+$('cont').onclick = e => {
+  e.stopPropagation();
+  const others = data.accounts.filter(a => a.id !== data.current);
+  $('cmsg').textContent = !data.current ? t('openFirst') : others.length ? '' : t('noOther');
+  if (!data.current || !others.length) return;
+  const AI = { claude: 'Claude', chatgpt: 'GPT', gemini: 'Gemini' };
+  const m = $('menu');
+  m.replaceChildren(...others.map(a => {
+    const b = el('button', {}, a.name, el('kbd', { textContent: AI[a.type] }));
+    b.onclick = async ev => {
+      ev.stopPropagation(); close();
+      $('cmsg').textContent = t('preparing');
+      $('cmsg').textContent = await hub('continue', a.id);
+    };
+    return b;
+  }));
+  target = null;
+  m.style.display = 'block';
+  m.style.maxHeight = '60vh'; m.style.overflowY = 'auto';
+  m.style.left = '24px';
+  m.style.top = Math.max(8, Math.min($('cont').getBoundingClientRect().bottom + 4, innerHeight - m.offsetHeight - 8)) + 'px';
+};
+
 document.onclick = close;
 document.onkeydown = e => {
   if (!$('picker').hidden) return pickerKey(e);
@@ -516,7 +550,7 @@ function translatePage() {
   $('gear').querySelector('span').textContent = t(document.querySelector('aside').classList.contains('cfg') ? 'accountsBack' : 'settings');
   $('langName').textContent = I18N.LANGS.find(l => l.id === lang).name;
   $('langFlag').src = FLAGS[lang];
-  $('msg').textContent = $('lmsg').textContent = '';
+  $('msg').textContent = $('lmsg').textContent = $('cmsg').textContent = '';
   if (lastUpdate) drawUpdate(lastUpdate);
   if (data) draw(data, true);
 }

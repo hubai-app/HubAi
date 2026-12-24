@@ -61,7 +61,7 @@ async function saveChat(id, v = views.get(id)) {
     const file = path.join(dir, fs.readdirSync(dir).find(f => f.endsWith(tag)) || `${clean(page.title)} ${tag}`);
     const body = `---\naccount: ${JSON.stringify(a.name)}\nurl: ${url}\n---\n\n${page.text}\n`;
     if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== body) fs.writeFileSync(file, body);
-    return true;
+    return file;
   } catch { return false; }
 }
 
@@ -317,7 +317,39 @@ on('note', async () => {
   v.webContents.focus();
   v.webContents.insertText(text);
 });
-ipcMain.handle('save', () => saveChat(current));
+ipcMain.handle('save', async () => !!await saveChat(current));
+
+// Salva la chat aperta e la inserisce in una chat nuova di un altro account (l'invio resta all'utente)
+const COMPOSER = `(() => {
+  const box = [...document.querySelectorAll('[contenteditable="true"], textarea')].find(e => e.offsetParent && e.clientWidth > 200);
+  if (box) box.focus();
+  return !!box;
+})()`;
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+ipcMain.handle('continue', async (e, id) => {
+  const a = find(id);
+  if (!a || id === current) return t('openFirst');
+  const file = await saveChat(current);
+  if (!file) return t('openFirst');
+  const text = `${t('contPrompt')}\n\n${fs.readFileSync(file, 'utf8').replace(/^---[\s\S]*?\n---\n\n/, '')}`;
+  clipboard.writeText(text);
+  const old = views.get(id);
+  if (old) await autoSave(id, old); // prima salva la chat che l'altro account aveva aperta
+  delete lastUrl[id]; titles[id] = ''; // l'altro account parte da una chat nuova
+  select(id);
+  const v = views.get(id);
+  if (old) await v.webContents.loadURL(URLS[a.type]).catch(() => {});
+  for (let i = 0; i < 40; i++) {
+    await sleep(500);
+    if (current !== id || views.get(id) !== v) break;
+    if (!v.ready || v.webContents.isLoading() || new URL(v.webContents.getURL() || 'about:blank').hostname !== new URL(URLS[a.type]).hostname) continue;
+    if (!await v.webContents.executeJavaScript(COMPOSER).catch(() => false)) continue;
+    v.webContents.focus();
+    await v.webContents.insertText(text);
+    return t('inserted');
+  }
+  return t('paste');
+});
 
 // Meno processi e meno cache
 app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess');

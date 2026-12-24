@@ -67,6 +67,12 @@
     open: ['Open', 'Apri', 'Открыть', '打开', 'Ouvrir'],
     openIn: ['Open the link in {n}?', 'Aprire il link in {n}?', 'Открыть ссылку в {n}?', '在 {n} 中打开链接？', 'Ouvrir le lien dans {n} ?'],
     warn: ['Open it only if you requested it: someone else’s link can sign you into their account.', 'Aprilo solo se lo hai richiesto tu: un link di un’altra persona può farti entrare nel suo account.', 'Открывайте, только если сами её запрашивали: чужая ссылка может выполнить вход в аккаунт другого человека.', '仅当是你本人请求时才打开：他人的链接可能让你登录到对方账号。', 'Ouvrez-le seulement si vous l’avez demandé : le lien d’un tiers peut vous connecter à son compte.'],
+    cont: ['Continue on another account', 'Continua su un altro account', 'Продолжить в другом аккаунте', '在另一个账号继续', 'Continuer sur un autre compte'],
+    noOther: ['Add a second account first', 'Aggiungi prima un secondo account', 'Сначала добавьте второй аккаунт', '请先添加第二个账号', 'Ajoutez d’abord un second compte'],
+    preparing: ['Preparing the chat…', 'Preparo la chat…', 'Подготовка чата…', '正在准备对话…', 'Préparation de la discussion…'],
+    inserted: ['Chat inserted: press Enter to send', 'Chat inserita: premi Invio per inviare', 'Чат вставлен: нажмите Enter', '对话已插入：按回车发送', 'Discussion insérée : appuyez sur Entrée'],
+    paste: ['Not inserted. It is copied: paste it with Ctrl+V', 'Non inserita. È copiata: incollala con Ctrl+V', 'Не вставлено. Скопировано: нажмите Ctrl+V', '未能插入。已复制：请按 Ctrl+V 粘贴', 'Non insérée. Elle est copiée : collez avec Ctrl+V'],
+    contPrompt: ['Here is a conversation I had with another assistant. Read it and continue the work from where it stopped.', 'Questa è una conversazione che ho avuto con un altro assistente. Leggila e continua il lavoro da dove si è fermato.', 'Это мой разговор с другим ассистентом. Прочитай его и продолжи работу с того места, где она остановилась.', '以下是我与另一个助手的对话。请阅读后从中断处继续完成工作。', 'Voici une conversation que j’ai eue avec un autre assistant. Lis-la et continue le travail là où il s’est arrêté.'],
     notes: ['Notes', 'Note', 'Заметки', '笔记', 'Notes']
   };
   const translate = (lang, key, vars = {}) => {

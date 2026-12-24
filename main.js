@@ -44,25 +44,27 @@ function findVault() {
 }
 const makeFolders = () => accounts.forEach(a => fs.mkdirSync(folder(a), { recursive: true }));
 
-async function saveChat(id, v = views.get(id)) {
+async function saveChat(id, v = views.get(id), why = {}) {
   const a = find(id);
   if (!a || !v) return false;
   const url = v.webContents.getURL();
   const m = url.match(/\/(chat|c|app)\/([\w-]{8,})/);
   if (!m) return false;
+  why.r = 'timeout';
   try {
     const page = await Promise.race([
-      v.webContents.executeJavaScript('({title: document.title, text: (document.querySelector("main") || document.body).innerText})'),
-      new Promise((_, no) => setTimeout(no, 3000))
+      // Se "main" manca o è quasi vuoto, legge tutta la pagina
+      v.webContents.executeJavaScript('(() => { const m = document.querySelector("main"), x = m ? m.innerText : ""; return { title: document.title, text: x.trim().length >= 40 ? x : document.body.innerText }; })()'),
+      new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 10000))
     ]);
-    if (page.text.trim().length < 40) return false;
+    if (page.text.trim().length < 40) { why.r = 'empty'; return false; }
     const dir = folder(a), tag = `(${m[2].slice(-8)}).md`;
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, fs.readdirSync(dir).find(f => f.endsWith(tag)) || `${clean(page.title)} ${tag}`);
     const body = `---\naccount: ${JSON.stringify(a.name)}\nurl: ${url}\n---\n\n${page.text}\n`;
     if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== body) fs.writeFileSync(file, body);
     return file;
-  } catch { return false; }
+  } catch (e) { why.r = e.code || e.message; return false; }
 }
 
 const autoSave = (id, v) => prefs.auto ? saveChat(id, v) : Promise.resolve();
@@ -329,8 +331,9 @@ const sleep = ms => new Promise(ok => setTimeout(ok, ms));
 ipcMain.handle('continue', async (e, id) => {
   const a = find(id);
   if (!a || id === current) return t('openFirst');
-  const file = await saveChat(current);
-  if (!file) return t('openFirst');
+  const why = {};
+  const file = await saveChat(current, views.get(current), why);
+  if (!file) return why.r ? t('readFail', why) : t('openFirst');
   const text = `${t('contPrompt')}\n\n${fs.readFileSync(file, 'utf8').replace(/^---[\s\S]*?\n---\n\n/, '')}`;
   clipboard.writeText(text);
   const old = views.get(id);

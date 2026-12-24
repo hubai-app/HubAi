@@ -314,6 +314,7 @@ let data, target, shownSection, drawn;
 // Ridisegna solo se qualcosa è cambiato davvero (force: per chiudere il campo Rinomina)
 function draw(s, force) {
   if (!s) return;
+  if (data && data.current !== s.current) $('cmsg').textContent = '';
   const key = JSON.stringify(s);
   if (!force && key === drawn) return;
   drawn = key; data = s;

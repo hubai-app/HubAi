@@ -53,6 +53,9 @@ const PERMS = ['media', 'clipboard-sanitized-write', 'fullscreen', 'notification
 const LINK = ['claude.ai', 'chatgpt.com', 'auth.openai.com', 'gemini.google.com', 'accounts.google.com'];
 let prefs = { auto: true };
 let covered = false; // schermata della lingua aperta
+let splash = true; // animazione di avvio in corso
+let plainLook = false; // schermate senza tema natalizio
+const visible = v => v.ready && !covered && !splash;
 const t = (key, vars) => translate(prefs.lang, key, vars);
 const locale = () => (LANGS.find(l => l.id === prefs.lang) || LANGS[0]).locale;
 // Ora: 24 ore in italiano, AM/PM nelle altre lingue, finché non si sceglie nelle Impostazioni
@@ -180,7 +183,7 @@ function create(a) {
   v.setVisible(false);
   const show = () => {
     if (v.ready || win.isDestroyed()) return;
-    v.ready = true; v.setVisible(!covered); push();
+    v.ready = true; v.setVisible(visible(v)); push();
   };
   v.webContents.once('did-stop-loading', () => setTimeout(show, 150));
   setTimeout(show, 8000);
@@ -213,7 +216,7 @@ function select(id) {
   views.delete(id); views.set(id, v); // l'ultima usata va in fondo
   current = id; section = a.type;
   win.contentView.addChildView(v);
-  v.setVisible(v.ready && !covered);
+  v.setVisible(visible(v));
   while (views.size > MAX_LIVE) unload(views.keys().next().value);
   layout();
   push();
@@ -315,14 +318,15 @@ ipcMain.handle('lang', (e, id) => {
   }
   return prefs.lang || null;
 });
-function cover(on, plain) {
-  covered = !!on;
+// Mostra o nasconde la pagina e colora i tasti della finestra come la schermata sopra
+function refresh() {
   const v = views.get(current);
-  if (v) v.setVisible(v.ready && !covered);
-  // Anche i tasti della finestra prendono il rosso della schermata
-  try { win.setTitleBarOverlay({ color: covered && !plain ? '#4a0d1a' : '#202020', symbolColor: covered && !plain ? '#ffd166' : '#cccccc', height: TOP - 1 }); } catch {}
+  if (v) v.setVisible(visible(v));
+  const on = (covered || splash) && !plainLook;
+  try { win.setTitleBarOverlay({ color: on ? (splash ? '#2c0710' : '#4a0d1a') : '#202020', symbolColor: on ? '#ffd166' : '#cccccc', height: TOP - 1 }); } catch {}
 }
-ipcMain.handle('cover', (e, on, plain) => cover(on, plain));
+ipcMain.handle('cover', (e, on, plain) => { covered = !!on; plainLook = !!plain; refresh(); });
+ipcMain.handle('splash', (e, on, plain) => { splash = !!on; if (on) plainLook = !!plain; refresh(); });
 
 // Controlla e scarica da solo, in background: al clic resta solo da installare
 let upd = {}, checking = false, installing = false;
@@ -476,5 +480,7 @@ app.whenReady().then(() => {
     limited[id] = limitInfo(hit); storeLimits(); push();
   }, 4000);
   showSection('claude');
+  // Se l'interfaccia non chiude l'animazione, la pagina compare comunque
+  setTimeout(() => { if (splash) { splash = false; refresh(); } }, 12000);
 });
 app.on('window-all-closed', () => app.quit());

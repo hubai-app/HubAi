@@ -74,6 +74,17 @@
   .tab .x{font-size:11px;padding:4px 8px;visibility:hidden}
   .tab:hover .x,.tab.on .x{visibility:visible}
   .tab.fresh{animation:in .25s}
+  .row.spent img,.row.spent .main{opacity:.55}
+  .row .when{margin-left:auto;font-size:11px;white-space:nowrap}
+  /* Scelta della lingua senza tema natalizio */
+  body:not(.xmas) #picker{background:radial-gradient(ellipse at 50% 42%,#2b3445,#1b1e26 55%,#121316)}
+  body:not(.xmas) #picker::before,body:not(.xmas) #picker::after,body:not(.xmas) #plights{display:none!important}
+  body:not(.xmas) #picker h1{color:#fff;font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+  body:not(.xmas) .flag,body:not(.xmas) .flag:hover{background:linear-gradient(135deg,#b9d2fb,#5f8fd8)}
+  body:not(.xmas) #picker .arrow{border-color:#8ab4f8;color:#8ab4f8}
+  body:not(.xmas) #picker .arrow:hover{background:#8ab4f8;color:#0e1726}
+  body:not(.xmas) #pok{background:#8ab4f8;color:#0e1726;box-shadow:0 8px 20px #0006}
+  body:not(.xmas) #plater{color:#aab}
   .tab{-webkit-app-region:no-drag}
   .tab,.row{touch-action:none;user-select:none}
   .tab img,.row img{-webkit-user-drag:none}
@@ -342,7 +353,8 @@ function draw(s, force) {
   $('vname').textContent = t('folder') + s.vault.split(/[\\/]/).pop();
   $('vname').title = s.vault;
   const shown = s.accounts.filter(a => a.type === s.section);
-  const groups = [[t('pinned'), shown.filter(a => a.pinned)], [t('accounts'), shown.filter(a => !a.pinned)]];
+  const free = shown.filter(a => !s.limits?.[a.id]);
+  const groups = [[t('pinned'), free.filter(a => a.pinned)], [t('accounts'), free.filter(a => !a.pinned)], [t('limit'), shown.filter(a => s.limits?.[a.id])]];
   $('list').replaceChildren(...groups.filter(g => g[1].length).flatMap(([label, list]) =>
     [el('h2', { textContent: label }), ...list.map(row)]));
   $('tabs').style.setProperty('--tab', ['claude', 'chatgpt', 'gemini'].indexOf(s.section));
@@ -431,12 +443,15 @@ function strip(s) {
 function row(a) {
   const main = el('button', { className: 'main' },
     el('img', { className: 'av', src: a.type + '.png', alt: '' }), a.name);
+  const lim = data.limits?.[a.id];
+  if (lim?.time) main.append(el('small', { className: 'when', textContent: t('resets', { r: lim.time }) }));
   main.onclick = async () => draw(await hub('select', a.id));
   const dots = el('button', { className: 'act', textContent: '•••', title: t('options') });
   const r = el('div', { className: 'row' + (a.id === data.current ? ' on' : '') }, main, dots);
   dots.onclick = e => { e.stopPropagation(); menu(a, r, e.clientY); };
   r.oncontextmenu = e => { e.preventDefault(); menu(a, r, e.clientY); };
-  sortable(r, a.id, a.pinned ? 'pinned' : 'free', 'y');
+  if (lim) r.classList.add('spent');
+  sortable(r, a.id, lim ? 'spent' : a.pinned ? 'pinned' : 'free', 'y');
   return r;
 }
 
@@ -466,7 +481,9 @@ function menu(a, r, y) {
   target = { p: pin, r: ren };
   const m = $('menu');
   const go = item(t('cont'), '', () => continueMenu(y));
-  m.replaceChildren(...(a.id === data.current ? [go] : []), pin, ren, el('hr'), del);
+  const use = item(t('usage'), '', async () => { close(); draw(await hub('usage', a.id)); });
+  const back = item(t('free'), '', async () => { close(); draw(await hub('free', a.id)); });
+  m.replaceChildren(...(a.id === data.current ? [go] : []), ...(a.type === 'claude' ? [use] : []), ...(data.limits?.[a.id] ? [back] : []), pin, ren, el('hr'), del);
   m.style.display = 'block';
   m.style.left = '40px';
   m.style.top = Math.min(y + 8, innerHeight - m.offsetHeight - 8) + 'px';
@@ -663,7 +680,7 @@ function turn(i) {
 }
 function showPicker(on) {
   $('picker').hidden = !on;
-  hub('cover', on); // nasconde la pagina dell'AI, che altrimenti starebbe sopra
+  hub('cover', on, !document.body.classList.contains('xmas')); // nasconde la pagina dell'AI, che altrimenti starebbe sopra
   if (on) { close(); turn(I18N.LANGS.findIndex(l => l.id === lang)); $('pok').focus(); }
 }
 async function choose() {

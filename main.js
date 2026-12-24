@@ -4,7 +4,26 @@ const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const { LANGS, translate } = require('./i18n');
 const LIMIT = require('./limit');
-const limited = new Set(); // account che hanno raggiunto il limite
+let limited = {}; // account col limite raggiunto: { id: { text, until, time } }
+const ignored = {}; // avvisi già scaduti o tolti a mano: non contano di nuovo
+const storeLimits = () => fs.writeFileSync(data('limits.json'), JSON.stringify(limited));
+
+// Legge dall'avviso l'orario di ripristino. Senza orario: 5 ore (sessione) o 24 ore (settimanale)
+function limitInfo(text) {
+  const long = /week|settiman|hebdo|недел|周/i.test(text);
+  const m = !long && text.match(/(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)|(\d{1,2})[:h](\d{2})/i);
+  if (!m) return { text, until: Date.now() + (long ? 24 : 5) * 3600000 };
+  let h = Number(m[1] ?? m[4]);
+  const min = Number(m[2] ?? m[5] ?? 0);
+  if (m[3]) h = h % 12 + (/p/i.test(m[3]) ? 12 : 0);
+  const d = new Date(); d.setHours(h, min, 0, 0);
+  if (d <= Date.now()) d.setDate(d.getDate() + 1);
+  return { text, until: d.getTime(), time: d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) };
+}
+function release(id) {
+  if (!limited[id]) return;
+  ignored[id] = limited[id].text; delete limited[id]; storeLimits();
+}
 
 const URLS = { claude: 'https://claude.ai', gemini: 'https://gemini.google.com/app', chatgpt: 'https://chatgpt.com' };
 const LABEL = { claude: 'Claude', chatgpt: 'GPT', gemini: 'Gemini' };
@@ -173,7 +192,7 @@ function showSection(type) {
   detach(); current = null; section = type; push();
 }
 
-const state = () => ({ limit: limited.has(current), tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
+const state = () => ({ limit: !!limited[current], limits: limited, tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
 const push = () => { if (!win.isDestroyed()) win.webContents.send('state', state()); };
 const toggle = () => { open = !open; push(); glide(open ? -SIDEBAR : SIDEBAR); };
 
@@ -201,6 +220,9 @@ function keys(wc) {
 const on = (name, fn) => ipcMain.handle(name, async (e, ...args) => { await fn(...args); return state(); });
 on('state', () => {});
 on('select', select);
+on('free', id => release(id));
+// Pagina ufficiale con l'utilizzo rimasto (solo Claude)
+on('usage', id => { select(id); views.get(id)?.webContents.loadURL('https://claude.ai/settings/usage'); });
 // Nuovo ordine dopo il trascinamento di schede o account
 on('order', (kind, ids) => {
   if (kind === 'tabs') { tabs.sort((a, b) => ids.indexOf(a) - ids.indexOf(b)); return; }
@@ -254,14 +276,14 @@ ipcMain.handle('lang', (e, id) => {
   }
   return prefs.lang || null;
 });
-function cover(on) {
+function cover(on, plain) {
   covered = !!on;
   const v = views.get(current);
   if (v) v.setVisible(v.ready && !covered);
   // Anche i tasti della finestra prendono il rosso della schermata
-  try { win.setTitleBarOverlay({ color: covered ? '#4a0d1a' : '#202020', symbolColor: covered ? '#ffd166' : '#cccccc', height: TOP - 1 }); } catch {}
+  try { win.setTitleBarOverlay({ color: covered && !plain ? '#4a0d1a' : '#202020', symbolColor: covered && !plain ? '#ffd166' : '#cccccc', height: TOP - 1 }); } catch {}
 }
-ipcMain.handle('cover', (e, on) => cover(on));
+ipcMain.handle('cover', (e, on, plain) => cover(on, plain));
 
 // Controlla e scarica da solo, in background: al clic resta solo da installare
 let upd = {}, checking = false, installing = false;
@@ -369,6 +391,7 @@ app.whenReady().then(() => {
   }
   vault = findVault(); makeFolders();
   covered = !prefs.lang; // primo avvio: prima si sceglie la lingua
+  limited = readJson(data('limits.json')) || {};
   nativeTheme.themeSource = 'dark';
   win = new BrowserWindow({
     width: 1300, height: 850, minWidth: 900, minHeight: 600, autoHideMenuBar: true, backgroundColor: '#202020', icon: path.join(__dirname, 'icon.ico'),
@@ -402,11 +425,14 @@ app.whenReady().then(() => {
   setInterval(() => { if (win.isFocused()) autoSave(current); }, 120000);
   // Controlla se l'account aperto ha finito l'utilizzo
   setInterval(async () => {
+    if (win.isDestroyed()) return;
+    const expired = Object.keys(limited).filter(id => limited[id].until <= Date.now());
+    if (expired.length) { expired.forEach(release); push(); }
     const id = current, v = views.get(id);
-    if (!v || !v.ready || covered || win.isDestroyed() || win.isMinimized()) return;
+    if (!v || !v.ready || covered || win.isMinimized()) return;
     const hit = await v.webContents.executeJavaScript(LIMIT).catch(() => null);
-    if (hit === null || hit === limited.has(id)) return;
-    limited[hit ? 'add' : 'delete'](id); push();
+    if (!hit || limited[id] || ignored[id] === hit) return;
+    limited[id] = limitInfo(hit); storeLimits(); push();
   }, 4000);
   showSection('claude');
 });

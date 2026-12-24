@@ -5,12 +5,13 @@ const LIMIT = () => {
   const skip = 'nav,aside,[contenteditable="true"],textarea,[data-testid="user-message"],.font-claude-response,.font-claude-message,[data-message-author-role],message-content,user-query';
   const box = [...document.querySelectorAll('[contenteditable="true"], textarea')].find(e => e.offsetParent && e.clientWidth > 200);
   const top = box && box.getBoundingClientRect().top;
-  return [...document.querySelectorAll('div,p,span')].some(e => {
+  const hit = [...document.querySelectorAll('div,p,span')].find(e => {
     const text = e.textContent;
     if (text.length > 220 || !re.test(text) || e.closest(skip)) return false;
     const r = e.getBoundingClientRect();
     // l'avviso sta vicino alla casella del messaggio
     return r.height > 0 && (!box || Math.abs(top - r.bottom) < 260);
   });
+  return hit ? hit.textContent : ''; // il testo dell'avviso, per leggere l'orario
 };
 module.exports = `(${LIMIT})()`;

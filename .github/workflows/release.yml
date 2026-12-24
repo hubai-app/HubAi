@@ -26,7 +26,8 @@ jobs:
         run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --title "${GITHUB_REF_NAME#v}" --notes "HubAI ${GITHUB_REF_NAME#v}" --latest=false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: npx electron-builder --win nsis --publish always -c.win.signAndEditExecutable=true
+      - shell: bash
+        run: npx electron-builder --win nsis --publish always -c.win.signAndEditExecutable=true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Segna come ultima versione

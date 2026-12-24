@@ -257,7 +257,7 @@
 <header>
   <div id="tools">
     <button data-cmd="toggle" data-tt="sidebar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
-    <img src="icon.ico" width="22" height="22" alt=""><b>Hub<span>AI</span></b><i></i>
+    <img src="logo.png" width="22" height="22" alt=""><b>Hub<span>AI</span></b><i></i>
     <button data-cmd="back" data-tt="back"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
     <button data-cmd="forward" data-tt="forward"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
     <button data-cmd="reload" data-tt="reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button>
@@ -285,6 +285,7 @@
       <h3 data-t="language"></h3>
       <button id="langBtn" class="primary"><img id="langFlag" alt="" width="24" height="16"><span id="langName"></span></button>
       <p class="hint" data-t="changeLang"></p>
+      <label class="opt"><span><b data-t="clock24"></b><small data-t="clockHint"></small></span><input type="checkbox" class="sw" role="switch" id="clock24"></label>
     </section>
     <section class="card">
       <h3 data-t="look"></h3>
@@ -329,7 +330,7 @@
 <div id="load"><img id="loadImg" alt=""><span data-t="loading"></span></div>
 <script src="i18n.js"></script>
 <script>
-  { const d = new Date(); if (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10)) document.querySelector('img[src="icon.ico"]').src = 'icon-xmas.ico'; }
+  { const d = new Date(); if (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10)) document.querySelector('img[src="logo.png"]').src = 'logo-xmas.png'; }
 const $ = id => document.getElementById(id);
 let lang = 'en', saved = false, lastUpdate;
 const t = (key, vars) => I18N.translate(lang, key, vars);
@@ -596,6 +597,7 @@ sizeSnow();
 
 hub('auto').then(v => $('auto').checked = v);
 $('auto').onchange = e => hub('auto', e.target.checked);
+$('clock24').onchange = e => hub('clock', e.target.checked);
 
 // Il pulsante sopra Impostazioni c'è solo se c'è un aggiornamento
 function drawUpdate(u) {
@@ -648,6 +650,7 @@ function translatePage() {
   $('msg').textContent = $('lmsg').textContent = $('cmsg').textContent = '';
   if (lastUpdate) drawUpdate(lastUpdate);
   if (data) draw(data, true);
+  hub('clock').then(v => $('clock24').checked = v);
 }
 
 // Carosello: al centro la lingua scelta, ai lati la precedente e la successiva

@@ -16,6 +16,8 @@
     language: ['Language', 'Lingua', 'Язык', '语言', 'Langue'],
     changeLang: ['Change language', 'Cambia lingua', 'Сменить язык', '更改语言', 'Changer de langue'],
     sidebar: ['Sidebar (Ctrl+B)', 'Barra laterale (Ctrl+B)', 'Боковая панель (Ctrl+B)', '侧边栏 (Ctrl+B)', 'Barre latérale (Ctrl+B)'],
+    clock24: ['24-hour clock', 'Formato 24 ore', '24-часовой формат', '24 小时制', 'Format 24 heures'],
+    clockHint: ['Off: AM/PM', 'Spento: AM/PM', 'Выключено: AM/PM', '关闭时为上午/下午', 'Désactivé : AM/PM'],
     back: ['Back', 'Indietro', 'Назад', '后退', 'Retour'],
     forward: ['Forward', 'Avanti', 'Вперёд', '前进', 'Suivant'],
     reload: ['Reload', 'Ricarica', 'Обновить', '重新加载', 'Actualiser'],

@@ -4,6 +4,8 @@
 
 HubAI is a desktop app for Windows that keeps every account in its own isolated session, so you can switch between them without signing out.
 
+HubAI currently runs on Windows only. macOS and Linux versions are coming later.
+
 ## Features
 
 - **Multiple accounts** per service, each with a separate session

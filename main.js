@@ -18,7 +18,7 @@ function limitInfo(text) {
   if (m[3]) h = h % 12 + (/p/i.test(m[3]) ? 12 : 0);
   const d = new Date(); d.setHours(h, min, 0, 0);
   if (d <= Date.now()) d.setDate(d.getDate() + 1);
-  return { text, until: d.getTime(), time: d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) };
+  return { text, until: d.getTime(), time: true }; // time: l'orario era scritto nell'avviso
 }
 function release(id) {
   if (!limited[id]) return;
@@ -34,17 +34,18 @@ const media = new Set();
 // Icona natalizia dal 1° dicembre al 10 gennaio
 const iconName = () => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10) ? 'icon-xmas.ico' : 'icon.ico'; };
 let shownIcon;
+const iconPath = name => path.join(app.isPackaged ? process.resourcesPath : __dirname, name);
 function seasonIcon() {
   const name = iconName();
   if (name === shownIcon) return;
   shownIcon = name;
-  win.setIcon(path.join(__dirname, name));
+  win.setIcon(iconPath(name));
   if (process.platform !== 'win32' || !app.isPackaged) return;
   // Aggiorna anche le scorciatoie sul desktop e nel menu Start
   for (const dir of [app.getPath('desktop'), path.join(app.getPath('appData'), 'Microsoft/Windows/Start Menu/Programs')]) {
     try {
       const link = path.join(dir, 'HubAI.lnk');
-      shell.writeShortcutLink(link, 'update', { ...shell.readShortcutLink(link), icon: path.join(process.resourcesPath, name), iconIndex: 0 });
+      shell.writeShortcutLink(link, 'update', { ...shell.readShortcutLink(link), icon: iconPath(name), iconIndex: 0 });
     } catch { /* scorciatoia assente */ }
   }
 }
@@ -54,6 +55,11 @@ let prefs = { auto: true };
 let covered = false; // schermata della lingua aperta
 const t = (key, vars) => translate(prefs.lang, key, vars);
 const locale = () => (LANGS.find(l => l.id === prefs.lang) || LANGS[0]).locale;
+// Ora: 24 ore in italiano, AM/PM nelle altre lingue, finché non si sceglie nelle Impostazioni
+const hour24 = () => prefs.hour24 ?? prefs.lang === 'it';
+const clock = ms => new Date(ms).toLocaleTimeString(locale(), { hour: hour24() ? '2-digit' : 'numeric', minute: '2-digit', hourCycle: hour24() ? 'h23' : 'h12' });
+// L'orario si formatta al momento, così segue lingua e impostazione
+const shownLimits = () => Object.fromEntries(Object.entries(limited).map(([id, l]) => [id, l.time ? { ...l, time: clock(l.until) } : l]));
 const SIDEBAR = 270, TOP = 48, GAP = 6;
 let tabs = [];
 const titles = {}, lastUrl = {};
@@ -220,7 +226,7 @@ function showSection(type) {
   detach(); current = null; section = type; push();
 }
 
-const state = () => ({ limit: !!limited[current], limits: limited, tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
+const state = () => ({ limit: !!limited[current], limits: shownLimits(), tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
 const push = () => { if (!win.isDestroyed()) win.webContents.send('state', state()); };
 const toggle = () => { open = !open; push(); glide(open ? -SIDEBAR : SIDEBAR); };
 
@@ -296,11 +302,16 @@ ipcMain.handle('auto', (e, value) => {
   if (typeof value === 'boolean') { prefs.auto = value; fs.writeFileSync(data('prefs.json'), JSON.stringify(prefs)); }
   return prefs.auto;
 });
+ipcMain.handle('clock', (e, value) => {
+  if (typeof value === 'boolean') { prefs.hour24 = value; fs.writeFileSync(data('prefs.json'), JSON.stringify(prefs)); push(); }
+  return hour24();
+});
 // Lingua scelta al primo avvio, modificabile dalle Impostazioni
 ipcMain.handle('lang', (e, id) => {
   if (LANGS.some(l => l.id === id)) {
     prefs.lang = id; fs.writeFileSync(data('prefs.json'), JSON.stringify(prefs));
     for (const v of views.values()) v.webContents.session.setUserAgent(v.webContents.session.getUserAgent(), `${locale()},${locale().slice(0, 2)},en`);
+    push();
   }
   return prefs.lang || null;
 });
@@ -422,7 +433,7 @@ app.whenReady().then(() => {
   limited = readJson(data('limits.json')) || {};
   nativeTheme.themeSource = 'dark';
   win = new BrowserWindow({
-    width: 1300, height: 850, minWidth: 900, minHeight: 600, autoHideMenuBar: true, backgroundColor: '#202020', icon: path.join(__dirname, iconName()),
+    width: 1300, height: 850, minWidth: 900, minHeight: 600, autoHideMenuBar: true, backgroundColor: '#202020', icon: iconPath(iconName()),
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#202020', symbolColor: '#cccccc', height: TOP - 1 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false }
   });

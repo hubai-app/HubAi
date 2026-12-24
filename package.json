@@ -1,7 +1,7 @@
 {
   "name": "hub-ai",
   "productName": "HubAI",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "description": "All your AI accounts in a single window",
   "author": "HubAI",
   "main": "main.js",
@@ -30,7 +30,9 @@
       "claude.png",
       "chatgpt.png",
       "gemini.png",
-      "icon-xmas.ico"
+      "icon-xmas.ico",
+      "logo.png",
+      "logo-xmas.png"
     ],
     "win": {
       "target": "nsis",

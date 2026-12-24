@@ -80,6 +80,8 @@ const titles = {}, lastUrl = {};
 const MAX_LIVE = 1; // pagine tenute in memoria: meno = consumo più basso
 const views = new Map();
 let win, accounts, vault, current, open = true, section = 'claude';
+// Seconda chat affiancata. current è sempre quella su cui stai lavorando, a sinistra o a destra
+let split = null, currentRight = false;
 
 const data = f => path.join(app.getPath('userData'), f);
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
@@ -129,11 +131,13 @@ async function saveChat(id, v = views.get(id), why = {}) {
 const autoSave = (id, v) => prefs.auto ? saveChat(id, v) : Promise.resolve();
 
 function layout(offset = 0) {
-  const v = views.get(current);
-  if (!v) return;
   const [w, h] = win.getContentSize();
   const x = open ? SIDEBAR : GAP;
-  v.setBounds({ x: x + offset, y: TOP, width: Math.max(w - x - GAP, 0), height: Math.max(h - TOP - GAP, 0) });
+  const width = Math.max(w - x - GAP, 0), height = Math.max(h - TOP - GAP, 0);
+  const half = Math.max(Math.floor((width - GAP) / 2), 0);
+  const place = (id, right) => views.get(id)?.setBounds({ x: x + offset + (split && right ? half + GAP : 0), y: TOP, width: split ? half : width, height });
+  place(current, currentRight);
+  if (split) place(split, !currentRight);
 }
 
 // Fa scivolare la pagina al suo posto (la dimensione cambia una volta sola)
@@ -189,6 +193,12 @@ function create(a) {
   };
   for (const ev of ['page-title-updated', 'did-navigate', 'did-navigate-in-page']) v.webContents.on(ev, track);
   keys(v.webContents);
+  // Cliccando nell'altra chat affiancata, diventa quella attiva
+  v.webContents.on('focus', () => {
+    if (a.id !== split || !current) return;
+    [current, split] = [split, current]; currentRight = !currentRight; section = a.type;
+    push();
+  });
   // Pagina nascosta finché non è pronta: sotto si vede il caricamento
   v.ready = false;
   v.setVisible(false);
@@ -217,18 +227,39 @@ function detach() {
   win.contentView.removeChildView(views.get(current));
 }
 
+// Mette in finestra la pagina di un account, caricandola se serve
+function attach(id) {
+  const v = views.get(id) || create(find(id));
+  views.delete(id); views.set(id, v); // l'ultima usata va in fondo
+  win.contentView.addChildView(v);
+  v.setVisible(visible(v));
+}
+// Tiene in memoria solo le pagine visibili: una, o due se affiancate
+function trim() {
+  while (views.size > (split ? MAX_LIVE + 1 : MAX_LIVE)) unload([...views.keys()].find(k => k !== current && k !== split));
+}
+
 function select(id) {
   const a = find(id);
   if (!a) return;
-  const changed = id !== current;
   if (!tabs.includes(id)) tabs.push(id);
-  if (changed) detach();
-  const v = views.get(id) || create(a);
-  views.delete(id); views.set(id, v); // l'ultima usata va in fondo
+  if (id === split) { split = current; currentRight = !currentRight; } // è già a schermo: cambia solo quella attiva
+  else if (id !== current) detach();
   current = id; section = a.type;
-  win.contentView.addChildView(v);
-  v.setVisible(visible(v));
-  while (views.size > MAX_LIVE) unload(views.keys().next().value);
+  attach(id);
+  trim();
+  layout();
+  push();
+}
+
+function beside(id) {
+  if (!id) { const old = split; split = null; if (old) unload(old); layout(); return push(); }
+  if (!find(id) || !current || id === current) return;
+  if (!tabs.includes(id)) tabs.push(id);
+  if (!split) currentRight = false;
+  split = id;
+  attach(id);
+  trim();
   layout();
   push();
 }
@@ -237,10 +268,10 @@ function showSection(type) {
   if (!URLS[type]) return;
   const last = [...views.keys()].reverse().find(id => find(id)?.type === type) || sorted(type)[0]?.id;
   if (last) return select(last);
-  detach(); current = null; section = type; push();
+  beside(null); detach(); current = null; section = type; push();
 }
 
-const state = () => ({ limit: !!limited[current], limits: shownLimits(), tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
+const state = () => ({ limit: !!limited[current], limits: shownLimits(), split, tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
 const push = () => { if (!win.isDestroyed()) win.webContents.send('state', state()); };
 const toggle = () => { open = !open; push(); glide(open ? -SIDEBAR : SIDEBAR); };
 
@@ -248,11 +279,19 @@ function closeTab(id) {
   const i = tabs.indexOf(id);
   if (i < 0) return;
   tabs.splice(i, 1);
+  if (id === split) return beside(null);
   unload(id);
   if (id !== current) return push();
+  if (split) return promote();
   current = null;
   const next = tabs[i] || tabs[i - 1];
   if (next) select(next); else push();
+}
+
+// Chiusa la chat attiva, quella affiancata prende tutto lo spazio
+function promote() {
+  current = split; split = null; section = find(current).type;
+  layout(); push();
 }
 
 function keys(wc) {
@@ -279,6 +318,7 @@ on('order', (kind, ids) => {
   accounts = accounts.map(a => ids.includes(a.id) ? moved.shift() : a); store();
 });
 on('close', closeTab);
+on('split', beside);
 on('section', showSection);
 on('toggle', toggle);
 on('add', name => {
@@ -294,11 +334,12 @@ on('rename', (id, name) => {
 });
 on('pin', id => { const a = find(id); if (a) { a.pinned = !a.pinned; store(); } });
 on('remove', async id => {
+  if (id === split) beside(null);
   unload(id);
   tabs = tabs.filter(t => t !== id);
   accounts = accounts.filter(a => a.id !== id); store();
   await session.fromPartition('persist:' + id).clearStorageData();
-  if (current === id) { current = null; showSection(section); }
+  if (current === id) { if (split) promote(); else { current = null; showSection(section); } }
 });
 on('back', () => views.get(current)?.webContents.navigationHistory.goBack());
 on('forward', () => views.get(current)?.webContents.navigationHistory.goForward());
@@ -332,8 +373,7 @@ ipcMain.handle('lang', (e, id) => {
 });
 // Mostra o nasconde la pagina e colora i tasti della finestra come la schermata sopra
 function refresh() {
-  const v = views.get(current);
-  if (v) v.setVisible(visible(v));
+  for (const v of views.values()) v.setVisible(visible(v));
   const on = (covered || splash) && !plainLook;
   try { win.setTitleBarOverlay({ color: on ? (splash ? '#2c0710' : '#4a0d1a') : '#202020', symbolColor: on ? '#ffd166' : '#cccccc', height: TOP - 1 }); } catch {}
 }
@@ -514,19 +554,22 @@ app.whenReady().then(() => {
   win.on('restore', () => {
     clearTimeout(idle);
     if (current && !views.has(current)) select(current);
+    if (split && !views.has(split)) { attach(split); layout(); }
   });
-  win.once('close', e => { if (installing) return; e.preventDefault(); autoSave(current).finally(() => win.destroy()); });
-  setInterval(() => { if (win.isFocused()) autoSave(current); }, 120000);
+  win.once('close', e => { if (installing) return; e.preventDefault(); Promise.all([current, split].map(id => autoSave(id))).finally(() => win.destroy()); });
+  setInterval(() => { if (win.isFocused()) [current, split].forEach(id => autoSave(id)); }, 120000);
   // Controlla se l'account aperto ha finito l'utilizzo
   setInterval(async () => {
     if (win.isDestroyed()) return;
     const expired = Object.keys(limited).filter(id => limited[id].until <= Date.now());
     if (expired.length) { expired.forEach(id => { const exact = !!limited[id].time; release(id); announce(id, exact); }); push(); }
-    const id = current, v = views.get(id);
-    if (!v || !v.ready || covered || !win.isFocused()) return;
-    const hit = await v.webContents.executeJavaScript(LIMIT).catch(() => null);
-    if (!hit || limited[id] || ignored[id] === hit) return;
-    limited[id] = limitInfo(hit); storeLimits(); push();
+    for (const id of [current, split]) {
+      const v = views.get(id);
+      if (!v || !v.ready || covered || !win.isFocused()) continue;
+      const hit = await v.webContents.executeJavaScript(LIMIT).catch(() => null);
+      if (!hit || limited[id] || ignored[id] === hit) continue;
+      limited[id] = limitInfo(hit); storeLimits(); push();
+    }
   }, 4000);
   showSection('claude');
   // Se l'interfaccia non chiude l'animazione, la pagina compare comunque

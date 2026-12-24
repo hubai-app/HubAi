@@ -13,6 +13,7 @@ HubAI currently runs on Windows only. macOS and Linux versions are coming later.
 - **Continue on another account:** carry the current conversation into a new chat. The button appears when a usage limit is detected, or from the account’s right-click menu
 - **Obsidian-friendly backups:** chats are saved as Markdown files
 - **Quick switcher (`Ctrl` + `K`):** jump to an account or tab, or search your saved chats
+- **Side by side:** compare two accounts, for example Claude and ChatGPT
 - **Notifications** when a limited account should be available again, while HubAI is running
 - **Five languages:** English, Italian, Russian, Chinese and French
 - **Christmas theme** with optional snow

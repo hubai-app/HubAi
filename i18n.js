@@ -65,6 +65,8 @@
     refused: ['Link refused: it is not from one of the three AIs', 'Link rifiutato: non è di una delle tre AI', 'Ссылка отклонена: она не от одного из трёх ИИ', '链接已拒绝：不属于这三个 AI', 'Lien refusé : il ne vient pas d’une des trois IA'],
     cancel: ['Cancel', 'Annulla', 'Отмена', '取消', 'Annuler'],
     open: ['Open', 'Apri', 'Открыть', '打开', 'Ouvrir'],
+    allow: ['Allow', 'Consenti', 'Разрешить', '允许', 'Autoriser'],
+    mediaAsk: ['Allow {n} to use your camera or microphone?', 'Consentire a {n} di usare camera o microfono?', 'Разрешить {n} использовать камеру или микрофон?', '允许 {n} 使用摄像头或麦克风吗？', 'Autoriser {n} à utiliser la caméra ou le micro ?'],
     openIn: ['Open the link in {n}?', 'Aprire il link in {n}?', 'Открыть ссылку в {n}?', '在 {n} 中打开链接？', 'Ouvrir le lien dans {n} ?'],
     warn: ['Open it only if you requested it: someone else’s link can sign you into their account.', 'Aprilo solo se lo hai richiesto tu: un link di un’altra persona può farti entrare nel suo account.', 'Открывайте, только если сами её запрашивали: чужая ссылка может выполнить вход в аккаунт другого человека.', '仅当是你本人请求时才打开：他人的链接可能让你登录到对方账号。', 'Ouvrez-le seulement si vous l’avez demandé : le lien d’un tiers peut vous connecter à son compte.'],
     cont: ['Continue on another account', 'Continua su un altro account', 'Продолжить в другом аккаунте', '在另一个账号继续', 'Continuer sur un autre compte'],

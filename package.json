@@ -1,7 +1,7 @@
 {
   "name": "hub-ai",
   "productName": "HubAI",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "All your AI accounts in a single window",
   "author": "HubAI",
   "main": "main.js",

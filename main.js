@@ -30,6 +30,7 @@ const LABEL = { claude: 'Claude', chatgpt: 'GPT', gemini: 'Gemini' };
 const LOGIN = /(^|\.)(claude\.ai|anthropic\.com|google\.com|openai\.com|chatgpt\.com|apple\.com|microsoftonline\.com|live\.com)$/;
 // Solo le tre AI possono chiedere camera, microfono e notifiche
 const isAI = url => { try { const u = new URL(url); return u.protocol === 'https:' && ['claude.ai', 'chatgpt.com', 'gemini.google.com'].includes(u.hostname); } catch { return false; } };
+const media = new Set();
 const PERMS = ['media', 'clipboard-sanitized-write', 'fullscreen', 'notifications'];
 const LINK = ['claude.ai', 'chatgpt.com', 'auth.openai.com', 'gemini.google.com', 'accounts.google.com'];
 let prefs = { auto: true };
@@ -116,8 +117,18 @@ function create(a) {
   const ses = session.fromPartition('persist:' + a.id);
   // Chiede ai siti la lingua scelta
   ses.setUserAgent(ses.getUserAgent().replace(/ (Electron|HubAI|hub-ai)\/\S+/gi, ''), `${locale()},${locale().slice(0, 2)},en`);
-  ses.setPermissionRequestHandler((wc, p, done, d) => done(isAI(d.requestingUrl) && PERMS.includes(p)));
-  ses.setPermissionCheckHandler((wc, p, origin) => isAI(origin));
+  ses.setPermissionRequestHandler(async (wc, p, done, d) => {
+    if (!isAI(d.requestingUrl) || !PERMS.includes(p)) return done(false);
+    if (p !== 'media') return done(true);
+    // Camera e microfono: chiede conferma, ricordata fino alla chiusura di HubAI
+    const host = new URL(d.requestingUrl).hostname;
+    if (!media.has(a.id + host)) {
+      const r = await dialog.showMessageBox(win, { type: 'question', buttons: [t('cancel'), t('allow')], defaultId: 0, cancelId: 0, message: t('mediaAsk', { n: host }) });
+      if (r.response === 1) media.add(a.id + host);
+    }
+    done(media.has(a.id + host));
+  });
+  ses.setPermissionCheckHandler((wc, p, origin) => isAI(origin) && (p !== 'media' || media.has(a.id + new URL(origin).hostname)));
   const v = new WebContentsView({ webPreferences: { session: ses, spellcheck: false } });
   v.webContents.setWindowOpenHandler(({ url }) => {
     if (url === 'about:blank') return { action: 'allow' };

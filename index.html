@@ -329,6 +329,7 @@
 <div id="load"><img id="loadImg" alt=""><span data-t="loading"></span></div>
 <script src="i18n.js"></script>
 <script>
+  { const d = new Date(); if (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10)) document.querySelector('img[src="icon.ico"]').src = 'icon-xmas.ico'; }
 const $ = id => document.getElementById(id);
 let lang = 'en', saved = false, lastUpdate;
 const t = (key, vars) => I18N.translate(lang, key, vars);

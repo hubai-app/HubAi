@@ -31,6 +31,23 @@ const LOGIN = /(^|\.)(claude\.ai|anthropic\.com|google\.com|openai\.com|chatgpt\
 // Solo le tre AI possono chiedere camera, microfono e notifiche
 const isAI = url => { try { const u = new URL(url); return u.protocol === 'https:' && ['claude.ai', 'chatgpt.com', 'gemini.google.com'].includes(u.hostname); } catch { return false; } };
 const media = new Set();
+// Icona natalizia dal 1° dicembre al 10 gennaio
+const iconName = () => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10) ? 'icon-xmas.ico' : 'icon.ico'; };
+let shownIcon;
+function seasonIcon() {
+  const name = iconName();
+  if (name === shownIcon) return;
+  shownIcon = name;
+  win.setIcon(path.join(__dirname, name));
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  // Aggiorna anche le scorciatoie sul desktop e nel menu Start
+  for (const dir of [app.getPath('desktop'), path.join(app.getPath('appData'), 'Microsoft/Windows/Start Menu/Programs')]) {
+    try {
+      const link = path.join(dir, 'HubAI.lnk');
+      shell.writeShortcutLink(link, 'update', { ...shell.readShortcutLink(link), icon: path.join(process.resourcesPath, name), iconIndex: 0 });
+    } catch { /* scorciatoia assente */ }
+  }
+}
 const PERMS = ['media', 'clipboard-sanitized-write', 'fullscreen', 'notifications'];
 const LINK = ['claude.ai', 'chatgpt.com', 'auth.openai.com', 'gemini.google.com', 'accounts.google.com'];
 let prefs = { auto: true };
@@ -405,7 +422,7 @@ app.whenReady().then(() => {
   limited = readJson(data('limits.json')) || {};
   nativeTheme.themeSource = 'dark';
   win = new BrowserWindow({
-    width: 1300, height: 850, minWidth: 900, minHeight: 600, autoHideMenuBar: true, backgroundColor: '#202020', icon: path.join(__dirname, 'icon.ico'),
+    width: 1300, height: 850, minWidth: 900, minHeight: 600, autoHideMenuBar: true, backgroundColor: '#202020', icon: path.join(__dirname, iconName()),
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#202020', symbolColor: '#cccccc', height: TOP - 1 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false }
   });
@@ -422,6 +439,8 @@ app.whenReady().then(() => {
   win.on('blur', () => win.webContents.send('idle', true));
   win.on('focus', () => win.webContents.send('idle', false));
   keys(win.webContents);
+  seasonIcon();
+  setInterval(seasonIcon, 60 * 60000);
   win.on('resize', () => layout());
   // Ridotta a icona da 5 minuti: chiude le pagine; le ricarica quando torni
   let idle;

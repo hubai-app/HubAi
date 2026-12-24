@@ -6,7 +6,8 @@ const { LANGS, translate } = require('./i18n');
 const LIMIT = require('./limit');
 let limited = {}; // account col limite raggiunto: { id: { text, until, time } }
 const ignored = {}; // avvisi già scaduti o tolti a mano: non contano di nuovo
-const storeLimits = () => fs.writeFileSync(data('limits.json'), JSON.stringify(limited));
+const save = (name, value) => { fs.writeFileSync(data(name + '.tmp'), JSON.stringify(value)); fs.renameSync(data(name + '.tmp'), data(name)); };
+const storeLimits = () => save('limits.json', limited);
 
 // Notifica di Windows quando il limite di un account scade
 const notices = new Set(); // tenute in memoria, altrimenti il clic si perde
@@ -74,6 +75,7 @@ const hour24 = () => prefs.hour24 ?? prefs.lang === 'it';
 const clock = ms => new Date(ms).toLocaleTimeString(locale(), { hour: hour24() ? '2-digit' : 'numeric', minute: '2-digit', hourCycle: hour24() ? 'h23' : 'h12' });
 // L'orario si formatta al momento, così segue lingua e impostazione
 const shownLimits = () => Object.fromEntries(Object.entries(limited).map(([id, l]) => [id, l.time ? { ...l, time: clock(l.until) } : l]));
+const BAR = 56; // casella unica sotto le chat affiancate
 const SIDEBAR = 270, TOP = 48, GAP = 6;
 let tabs = [];
 const titles = {}, lastUrl = {};
@@ -85,7 +87,7 @@ let split = null, currentRight = false;
 
 const data = f => path.join(app.getPath('userData'), f);
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
-const store = () => fs.writeFileSync(data('accounts.json'), JSON.stringify(accounts));
+const store = () => save('accounts.json', accounts);
 const clean = s => String(s).replace(/[\\/:*?"<>|#^[\]\n\r]/g, ' ').trim().replace(/\.+$/, '').slice(0, 60) || 'chat';
 const folder = a => path.join(vault, 'HubAI', LABEL[a.type], clean(a.name));
 const find = id => accounts.find(a => a.id === id);
@@ -135,7 +137,7 @@ function layout(offset = 0) {
   const x = open ? SIDEBAR : GAP;
   const width = Math.max(w - x - GAP, 0), height = Math.max(h - TOP - GAP, 0);
   const half = Math.max(Math.floor((width - GAP) / 2), 0);
-  const place = (id, right) => views.get(id)?.setBounds({ x: x + offset + (split && right ? half + GAP : 0), y: TOP, width: split ? half : width, height });
+  const place = (id, right) => views.get(id)?.setBounds({ x: x + offset + (split && right ? half + GAP : 0), y: TOP, width: split ? half : width, height: split ? Math.max(height - BAR, 0) : height });
   place(current, currentRight);
   if (split) place(split, !currentRight);
 }
@@ -272,7 +274,23 @@ function showSection(type) {
 }
 
 const state = () => ({ limit: !!limited[current], limits: shownLimits(), split, tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
-const push = () => { if (!win.isDestroyed()) win.webContents.send('state', state()); };
+const push = () => { if (!win.isDestroyed()) { win.webContents.send('state', state()); remember(); } };
+let lastSession = '';
+function remember() {
+  const s = { tabs, current, split, right: currentRight, urls: lastUrl, titles };
+  const j = JSON.stringify(s);
+  if (j !== lastSession) { lastSession = j; save('session.json', s); }
+}
+const sameSite = (a, url) => { try { const u = new URL(url); return u.protocol === 'https:' && u.hostname === new URL(URLS[a.type]).hostname; } catch { return false; } };
+function restoreSession() {
+  const s = readJson(data('session.json'));
+  if (!s || covered || !find(s.current)) return showSection('claude');
+  for (const [id, url] of Object.entries(s.urls || {})) if (find(id) && sameSite(find(id), url)) lastUrl[id] = url;
+  Object.assign(titles, s.titles);
+  tabs = (s.tabs || []).filter(find);
+  select(s.current);
+  if (find(s.split) && s.split !== s.current) { beside(s.split); if (s.right) { currentRight = true; layout(); } }
+}
 const toggle = () => { open = !open; push(); glide(open ? -SIDEBAR : SIDEBAR); };
 
 function closeTab(id) {
@@ -355,17 +373,18 @@ ipcMain.handle('open', async (e, url) => {
   return '';
 });
 ipcMain.handle('auto', (e, value) => {
-  if (typeof value === 'boolean') { prefs.auto = value; fs.writeFileSync(data('prefs.json'), JSON.stringify(prefs)); }
+  if (typeof value === 'boolean') { prefs.auto = value; save('prefs.json', prefs); }
   return prefs.auto;
 });
 ipcMain.handle('clock', (e, value) => {
-  if (typeof value === 'boolean') { prefs.hour24 = value; fs.writeFileSync(data('prefs.json'), JSON.stringify(prefs)); push(); }
+  if (typeof value === 'boolean') { prefs.hour24 = value; save('prefs.json', prefs); push(); }
   return hour24();
 });
 // Lingua scelta al primo avvio, modificabile dalle Impostazioni
 ipcMain.handle('lang', (e, id) => {
   if (LANGS.some(l => l.id === id)) {
-    prefs.lang = id; fs.writeFileSync(data('prefs.json'), JSON.stringify(prefs));
+    if (!prefs.lang) prefs.seen = app.getVersion(); // nuova installazione: niente novità
+    prefs.lang = id; save('prefs.json', prefs);
     for (const v of views.values()) v.webContents.session.setUserAgent(v.webContents.session.getUserAgent(), `${locale()},${locale().slice(0, 2)},en`);
     push();
   }
@@ -508,12 +527,38 @@ ipcMain.handle('continue', async (e, id) => {
   return t('paste');
 });
 
+// Inserisce lo stesso testo nelle due chat; l'invio resta all'utente
+ipcMain.handle('both', async (e, text) => {
+  if (!split || typeof text !== 'string' || !text.trim()) return 0;
+  const ids = [current, split];
+  let done = 0;
+  for (const id of ids) {
+    const v = views.get(id);
+    if (!v?.ready || !sameSite(find(id), v.webContents.getURL())) continue;
+    if (!await v.webContents.executeJavaScript(COMPOSER).catch(() => false)) continue;
+    v.webContents.focus();
+    await v.webContents.insertText(text.slice(0, 20000));
+    done++;
+  }
+  views.get(ids[0])?.webContents.focus();
+  return done;
+});
+ipcMain.handle('news', (e, seen) => {
+  if (!prefs.lang || prefs.seen === app.getVersion()) return false;
+  if (seen) { prefs.seen = app.getVersion(); save('prefs.json', prefs); }
+  return true;
+});
+
 // Meno processi e meno cache
 app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess');
 app.commandLine.appendSwitch('disk-cache-size', String(80 * 1024 * 1024));
 
 if (process.platform === 'win32') app.setAppUserModelId('local.hubai'); // serve alle notifiche
+const first = app.requestSingleInstanceLock();
+if (!first) app.quit();
+app.on('second-instance', () => { if (!win || win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); });
 app.whenReady().then(() => {
+  if (!first) return;
   prefs = readJson(data('prefs.json')) || prefs;
   accounts = readJson(data('accounts.json'));
   if (!accounts) {
@@ -571,7 +616,7 @@ app.whenReady().then(() => {
       limited[id] = limitInfo(hit); storeLimits(); push();
     }
   }, 4000);
-  showSection('claude');
+  restoreSession();
   // Se l'interfaccia non chiude l'animazione, la pagina compare comunque
   setTimeout(() => { if (splash) { splash = false; refresh(); } }, 12000);
 });

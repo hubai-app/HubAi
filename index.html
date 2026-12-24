@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
   *{box-sizing:border-box}
   body{margin:0;height:100vh;overflow:hidden;background:#1a1a1a;color:#e8e8e8;font:14px "Segoe UI",sans-serif;user-select:none}
@@ -291,6 +291,18 @@
   @keyframes show{from{opacity:0}}
   @keyframes slide{to{transform:translateX(122%)}}
   @keyframes drift{to{translate:0 200px}}
+  .row .when{display:grid;text-align:right;line-height:1.25}
+  #duobar{position:fixed;left:6px;right:6px;bottom:6px;height:50px;display:flex;gap:8px;align-items:center;z-index:4}
+  .open #duobar{left:270px}
+  #both{flex:1;height:44px;resize:none;background:#262626;color:inherit;font:inherit;border:1px solid #444;border-radius:10px;padding:11px 12px;outline:0}
+  #bothMsg{font-size:12px;color:#aaa;max-width:200px}
+  .xmas #both{border-color:#ffd16666}
+  #newsbox{padding:16px 20px}
+  #newsbox li{margin:8px 0}
+  #newsok{justify-content:center;background:#8ab4f8;color:#0e1726;font-weight:700}
+  .xmas #newsok{background:#fff;color:#85192a}
+  #fw{position:fixed;inset:0;z-index:40;pointer-events:none}
+  #amount{padding:0;accent-color:#ffd166}
   /* Due chat affiancate */
   #strip{padding-right:6px}
   #duo{margin-right:150px;padding:7px;-webkit-app-region:no-drag}
@@ -301,15 +313,15 @@
   .xmas #duo.on{background:#97243a;color:#fff}
   .xmas .tab.side{background:#97243a66;box-shadow:inset 0 -2px #ffd16688}
   /* Ctrl+K: cambio rapido e ricerca */
-  #pal{position:fixed;inset:0;z-index:15;display:flex;justify-content:center;align-items:flex-start;padding-top:70px;background:#0007;-webkit-app-region:no-drag}
-  #palbox{width:min(560px,90vw);max-height:70vh;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:#2a2a2a;box-shadow:0 0 0 1px #444,0 18px 48px #000a;animation:pop .16s ease-out}
+  #pal,#news{position:fixed;inset:0;z-index:15;display:flex;justify-content:center;align-items:flex-start;padding-top:70px;background:#0007;-webkit-app-region:no-drag}
+  #palbox,#newsbox{width:min(560px,90vw);max-height:70vh;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:#2a2a2a;box-shadow:0 0 0 1px #444,0 18px 48px #000a;animation:pop .16s ease-out}
   #pres{overflow:auto}
   #pres h2{margin:8px 6px 4px}
   #pres button{width:100%}
   #pres button.sel{background:#8ab4f833}
   #pres span{flex:1;min-width:0;display:grid}
   #pres small{color:#a5a5a5;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .xmas #palbox{background:linear-gradient(#97243a,#541420);box-shadow:0 0 0 1px #ffd16666,0 18px 48px #000a}
+  .xmas #palbox,.xmas #newsbox{background:linear-gradient(#97243a,#541420);box-shadow:0 0 0 1px #ffd16666,0 18px 48px #000a}
   .xmas #pres button.sel,.xmas #pres button:hover{background:#ffffff26}
   .xmas #pres h2{color:#ffd166}
   .xmas #pres small,.xmas #pres kbd{color:#f6d5d9}
@@ -364,6 +376,7 @@
       <h3 data-t="look"></h3>
       <label class="opt"><span><b data-t="xmas"></b><small data-t="xmasHint"></small></span><input type="checkbox" class="sw" role="switch" id="xmas"></label>
       <label class="opt"><span><b data-t="snow"></b><small data-t="snowHint"></small></span><input type="checkbox" class="sw" role="switch" id="snow"></label>
+      <p id="amountName"></p><input type="range" id="amount" min="0" max="2" step="1">
     </section>
     <section class="card">
       <h3 data-t="linkTitle"></h3>
@@ -398,6 +411,9 @@
   <p id="plater"></p>
 </div>
 <div id="pal" hidden><div id="palbox"><input id="pq" data-tp="searchPh" autocomplete="off"><div id="pres"></div></div></div>
+<div id="duobar" hidden><textarea id="both" data-tp="bothPh"></textarea><span id="bothMsg" role="status"></span></div>
+<div id="news" hidden><div id="newsbox" role="dialog" aria-modal="true"><h2 data-t="newsTitle"></h2><ul><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="n4"></li><li data-t="n5"></li></ul><button id="newsok" data-t="ok"></button></div></div>
+<canvas id="fw" hidden aria-hidden="true"></canvas>
 <div id="menu"></div>
 <div id="lights"></div>
 <canvas id="snowc" aria-hidden="true"></canvas>
@@ -421,6 +437,9 @@ function draw(s, force) {
   drawn = key; data = s;
   if (!splashDone) checkSplash();
   $('cont').hidden = !s.limit;
+  const next = freeAccount();
+  $('cont').querySelector('b').textContent = next ? t('contOn', { n: next.name }) : t('cont');
+  $('duobar').hidden = !s.split;
   $('load').classList.toggle('show', !!s.loading);
   const cur = s.accounts.find(a => a.id === s.current);
   if (cur) $('loadImg').src = cur.type + '.png';
@@ -519,11 +538,27 @@ function strip(s) {
   }));
 }
 
+function countdown(until) {
+  const min = Math.max(Math.ceil((until - Date.now()) / 60000), 0);
+  return t(min < 60 ? 'inM' : 'inH', { h: Math.floor(min / 60), m: min < 60 ? min : min % 60 });
+}
+setInterval(() => document.querySelectorAll('.left').forEach(n => n.textContent = countdown(+n.dataset.until)), 20000);
+
+// A limite raggiunto propone un account libero dello stesso servizio
+function freeAccount() {
+  const cur = data?.accounts.find(a => a.id === data.current);
+  return cur && data.accounts.find(a => a.type === cur.type && a.id !== cur.id && a.id !== data.split && !data.limits?.[a.id]);
+}
+
 function row(a) {
   const main = el('button', { className: 'main' },
     el('img', { className: 'av', src: a.type + '.png', alt: '' }), a.name);
   const lim = data.limits?.[a.id];
-  if (lim?.time) main.append(el('small', { className: 'when', textContent: t('resets', { r: lim.time }) }));
+  if (lim?.time) {
+    const left = el('span', { className: 'left', textContent: countdown(lim.until) });
+    left.dataset.until = lim.until;
+    main.append(el('small', { className: 'when' }, el('span', { textContent: t('resets', { r: lim.time }) }), left));
+  }
   main.onclick = async () => draw(await hub('select', a.id));
   const dots = el('button', { className: 'act', textContent: '•••', title: t('options') });
   const r = el('div', { className: 'row' + (a.id === data.current ? ' on' : '') }, main, dots);
@@ -591,12 +626,26 @@ function continueMenu(y) {
   m.style.left = '24px';
   m.style.top = Math.max(8, Math.min(y - m.offsetHeight - 8, innerHeight - m.offsetHeight - 8)) + 'px';
 }
-$('cont').onclick = e => { e.stopPropagation(); continueMenu($('cont').getBoundingClientRect().top); };
+$('cont').onclick = async e => {
+  e.stopPropagation();
+  const next = freeAccount();
+  if (!next) return continueMenu($('cont').getBoundingClientRect().top);
+  $('cmsg').textContent = t('preparing');
+  $('cmsg').textContent = await hub('continue', next.id);
+};
+$('both').onkeydown = async e => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  e.preventDefault();
+  const n = await hub('both', $('both').value);
+  $('bothMsg').textContent = t(n === 2 ? 'bothDone' : 'bothFail');
+  if (n === 2) $('both').value = '';
+};
 
 document.onclick = close;
 document.onkeydown = e => {
   if (!$('picker').hidden) return pickerKey(e);
   if (!$('pal').hidden) return palKey(e);
+  if (!$('news').hidden) { if (e.key === 'Escape') $('newsok').click(); return; }
   if (e.key === 'Escape') close();
   else if (target && target[e.key]) { e.preventDefault(); target[e.key].click(); }
 };
@@ -651,10 +700,14 @@ function snow() {
 function sizeSnow() {
   cv.width = SNOW_W * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
   cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-  flakes = Array.from({ length: Math.round(SNOW_W * innerHeight / 7000) }, () => flake(rnd(0, innerHeight)));
+  flakes = Array.from({ length: Math.round(SNOW_W * innerHeight / [16000, 7000, 3500][$('amount').value]) }, () => flake(rnd(0, innerHeight)));
   paint(0);
   snow();
 }
+const amountName = () => $('amountName').textContent = t('amounts').split('|')[$('amount').value];
+$('amount').value = 1;
+try { $('amount').value = localStorage.getItem('amount') ?? 1; } catch {}
+$('amount').oninput = () => { amountName(); sizeSnow(); try { localStorage.setItem('amount', $('amount').value); } catch {} };
 addEventListener('resize', sizeSnow);
 calm.onchange = snow;
 for (const k of ['xmas', 'snow']) {
@@ -665,21 +718,69 @@ for (const k of ['xmas', 'snow']) {
   $(k).onchange = e => { apply(e.target.checked); if (k === 'xmas') $('snow').disabled = !e.target.checked; try { localStorage.setItem(k, e.target.checked ? '1' : '0'); } catch {} };
 }
 $('snow').disabled = !$('xmas').checked;
+const today = new Date();
+const newYear = (today.getMonth() === 11 && today.getDate() === 31) || (today.getMonth() === 0 && today.getDate() === 1);
+let fwStop;
+function fireworks(ms, text = '') {
+  if (calm.matches) return;
+  const c = $('fw'), g = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight; c.hidden = false;
+  let parts = [], next = 0, run = true;
+  const draw = now => {
+    if (!run) return;
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#0003'; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over';
+    if (now > next) {
+      next = now + 350;
+      const x = rnd(.15, .85) * c.width, y = rnd(.12, .55) * c.height, hue = rnd(0, 360);
+      for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283, v = rnd(1, 4.5); parts.push({ x, y, hue, dx: Math.cos(a) * v, dy: Math.sin(a) * v, life: 1 }); }
+    }
+    for (const p of parts) { p.x += p.dx; p.y += p.dy; p.dy += .045; p.life -= .016; g.fillStyle = `hsl(${p.hue} 95% 65% / ${Math.max(p.life, 0)})`; g.fillRect(p.x, p.y, 3, 3); }
+    parts = parts.filter(p => p.life > 0);
+    if (text) { g.fillStyle = '#ffe3a3'; g.font = '700 52px Georgia,serif'; g.textAlign = 'center'; g.fillText(text, c.width / 2, c.height * .75); }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+  let timer;
+  fwStop = () => { if (!run) return; run = false; clearTimeout(timer); c.hidden = true; };
+  timer = setTimeout(fwStop, ms);
+}
+// Mezzanotte in diretta, se HubAI è aperta
+const midnight = new Date(today.getFullYear() + (today.getMonth() || today.getDate() > 1 ? 1 : 0), 0, 1);
+async function waitMidnight() {
+  const left = midnight - Date.now();
+  if (left > 0) return setTimeout(waitMidnight, Math.min(left, 60000));
+  if (left < -120000 || $('splash') || !$('pal').hidden || !$('news').hidden || !$('picker').hidden) return;
+  await hub('palette', true);
+  fireworks(9000, t('happy', { y: midnight.getFullYear() }));
+  setTimeout(() => hub('palette', false), 9000);
+}
+waitMidnight();
+async function showNews() {
+  if (!$('picker').hidden || !await hub('news')) return;
+  await hub('palette', true);
+  $('news').hidden = false;
+  $('newsok').focus();
+}
+$('newsok').onclick = async () => { $('news').hidden = true; await hub('news', true); hub('palette', false); };
+
 // Animazione di avvio: resta finché la prima pagina è pronta (almeno 1,8 s, al massimo 9)
 const splashStart = performance.now();
 let splashDone = false;
 function endSplash() {
   if (splashDone) return;
   splashDone = true;
+  fwStop?.();
   $('splash').classList.add('out');
-  setTimeout(() => { $('splash').remove(); hub('splash', false); }, 450);
+  setTimeout(async () => { $('splash').remove(); await hub('splash', false); showNews(); }, 450);
 }
 function checkSplash() {
-  if (!data.loading || !$('picker').hidden) setTimeout(endSplash, Math.max(0, 1800 - (performance.now() - splashStart)));
+  if (!data.loading || !$('picker').hidden) setTimeout(endSplash, Math.max(0, (newYear ? 3200 : 1800) - (performance.now() - splashStart)));
 }
 if (document.body.classList.contains('xmas')) $('splashLogo').src = 'logo-xmas.png';
 hub('splash', true, !document.body.classList.contains('xmas'));
 setTimeout(endSplash, 9000);
+if (newYear) fireworks(9000);
 // La neve sul bordo dei riquadri è la stessa del pulsante di aggiornamento
 document.querySelectorAll('.card, #add, #cont').forEach(c => c.prepend($('upd').querySelector('.cap').cloneNode(true)));
 $('gear').onclick = () => {
@@ -752,7 +853,7 @@ async function fill() {
   if (q.length > 1 && !picking) palWait = setTimeout(async () => { const saved = await hub('search', q); if (run === palRun) show(saved); }, 200);
 }
 async function showPal(on, pick = false) {
-  if (on && (!data || !$('picker').hidden || $('splash'))) return;
+  if (on && (!data || !$('picker').hidden || !$('news').hidden || $('splash'))) return;
   close();
   $('pal').hidden = !on;
   if (on) picking = pick;
@@ -798,6 +899,7 @@ function translatePage() {
   $('langFlag').src = FLAGS[lang];
   $('msg').textContent = $('lmsg').textContent = $('cmsg').textContent = '';
   if (lastUpdate) drawUpdate(lastUpdate);
+  amountName();
   if (data) draw(data, true);
   hub('clock').then(v => $('clock24').checked = v);
 }

@@ -12,6 +12,8 @@ HubAI currently runs on Windows only. macOS and Linux versions are coming later.
 - **Tabs and pinned accounts**, reordered by drag and drop
 - **Continue on another account:** carry the current conversation into a new chat. The button appears when a usage limit is detected, or from the account’s right-click menu
 - **Obsidian-friendly backups:** chats are saved as Markdown files
+- **Quick switcher (`Ctrl` + `K`):** jump to an account or tab, or search your saved chats
+- **Notifications** when a limited account should be available again, while HubAI is running
 - **Five languages:** English, Italian, Russian, Chinese and French
 - **Christmas theme** with optional snow
 - **Automatic updates** from GitHub Releases
@@ -29,6 +31,7 @@ The installer is not code-signed, so Windows SmartScreen may show a warning. Onl
 | --- | --- |
 | `Ctrl` + `1`…`9` | Open an account |
 | `Ctrl` + `W` | Close the current tab |
+| `Ctrl` + `K` | Switch account or search saved chats |
 | `Ctrl` + `B` | Show or hide the sidebar |
 
 ## Privacy

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, session, shell, nativeTheme, dialog, clipboard, systemPreferences } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, shell, nativeTheme, dialog, clipboard, systemPreferences, Notification } = require('electron');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
@@ -7,6 +7,17 @@ const LIMIT = require('./limit');
 let limited = {}; // account col limite raggiunto: { id: { text, until, time } }
 const ignored = {}; // avvisi già scaduti o tolti a mano: non contano di nuovo
 const storeLimits = () => fs.writeFileSync(data('limits.json'), JSON.stringify(limited));
+
+// Notifica di Windows quando il limite di un account scade
+const notices = new Set(); // tenute in memoria, altrimenti il clic si perde
+function announce(id, exact) {
+  const a = find(id);
+  if (!a || !Notification.isSupported()) return;
+  const n = new Notification({ title: 'HubAI', body: t(exact ? 'backMsg' : 'backGuess', { n: a.name }), icon: iconPath(iconName()) });
+  notices.add(n);
+  n.on('click', () => { notices.delete(n); if (win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (!covered) select(id); });
+  n.show();
+}
 
 // Legge dall'avviso l'orario di ripristino. Senza orario: 5 ore (sessione) o 24 ore (settimanale)
 function limitInfo(text) {
@@ -250,6 +261,7 @@ function keys(wc) {
     const a = sorted(section)[Number(i.key) - 1];
     if (a) { e.preventDefault(); select(a.id); }
     else if (i.key.toLowerCase() === 'w') { e.preventDefault(); if (current) closeTab(current); }
+    else if (i.key.toLowerCase() === 'k' && !i.shift) { e.preventDefault(); if (!splash) { win.webContents.focus(); win.webContents.send('palette'); } }
     else if (i.key.toLowerCase() === 'b') { e.preventDefault(); toggle(); }
   });
 }
@@ -327,6 +339,42 @@ function refresh() {
 }
 ipcMain.handle('cover', (e, on, plain) => { covered = !!on; plainLook = !!plain; refresh(); });
 ipcMain.handle('splash', (e, on, plain) => { splash = !!on; if (on) plainLook = !!plain; refresh(); });
+
+// Casella Ctrl+K: la pagina si nasconde finché è aperta
+ipcMain.handle('palette', (e, on) => {
+  covered = !!on; plainLook = true; refresh();
+  if (!on) views.get(current)?.webContents.focus();
+});
+const chats = () => path.join(vault, 'HubAI');
+ipcMain.handle('search', async (e, query) => {
+  const q = String(query).trim().toLowerCase();
+  if (q.length < 2) return [];
+  const names = await fs.promises.readdir(chats(), { recursive: true }).catch(() => []);
+  const hits = [];
+  for (const name of names.filter(n => n.endsWith('.md'))) {
+    const file = path.join(chats(), name);
+    try {
+      const body = (await fs.promises.readFile(file, 'utf8')).replace(/^---[\s\S]*?\n---\n/, '').replace(/\s+/g, ' ');
+      const title = path.basename(name, '.md').replace(/ \([\w-]{8}\)$/, '');
+      const i = body.toLowerCase().indexOf(q);
+      if (i < 0 && !title.toLowerCase().includes(q)) continue;
+      hits.push({ file, title, account: path.basename(path.dirname(file)), snippet: body.slice(Math.max(i - 30, 0), Math.max(i, 0) + 70), time: (await fs.promises.stat(file)).mtimeMs });
+    } catch { /* file sparito o illeggibile */ }
+  }
+  return hits.sort((a, b) => b.time - a.time).slice(0, 20);
+});
+// Riapre la chat nel suo account; se l'account non c'è più, apre il file salvato
+ipcMain.handle('openChat', async (e, file) => {
+  const f = path.resolve(String(file));
+  if (!f.startsWith(path.resolve(chats()) + path.sep) || !f.endsWith('.md')) return;
+  const url = fs.readFileSync(f, 'utf8').match(/^url: (https:\/\/\S+)$/m)?.[1];
+  const a = accounts.find(x => path.resolve(folder(x)) === path.dirname(f));
+  if (!a || !url || new URL(url).hostname !== new URL(URLS[a.type]).hostname) return shell.openPath(f);
+  const v = views.get(a.id);
+  if (!v) lastUrl[a.id] = url;
+  else if (v.webContents.getURL() !== url) { await autoSave(a.id, v); v.webContents.loadURL(url); }
+  select(a.id);
+});
 
 // Controlla e scarica da solo, in background: al clic resta solo da installare
 let upd = {}, checking = false, installing = false;
@@ -424,6 +472,7 @@ ipcMain.handle('continue', async (e, id) => {
 app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess');
 app.commandLine.appendSwitch('disk-cache-size', String(80 * 1024 * 1024));
 
+if (process.platform === 'win32') app.setAppUserModelId('local.hubai'); // serve alle notifiche
 app.whenReady().then(() => {
   prefs = readJson(data('prefs.json')) || prefs;
   accounts = readJson(data('accounts.json'));
@@ -472,7 +521,7 @@ app.whenReady().then(() => {
   setInterval(async () => {
     if (win.isDestroyed()) return;
     const expired = Object.keys(limited).filter(id => limited[id].until <= Date.now());
-    if (expired.length) { expired.forEach(release); push(); }
+    if (expired.length) { expired.forEach(id => { const exact = !!limited[id].time; release(id); announce(id, exact); }); push(); }
     const id = current, v = views.get(id);
     if (!v || !v.ready || covered || !win.isFocused()) return;
     const hit = await v.webContents.executeJavaScript(LIMIT).catch(() => null);

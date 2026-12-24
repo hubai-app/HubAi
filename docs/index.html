@@ -1,51 +1,84 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>HubAI · All your AI accounts in one window</title>
-<meta name="description" content="A Windows app that keeps your Claude, ChatGPT and Gemini accounts in one window.">
-<style>
-:root{--bg:#fff8f3;--card:#fff;--ink:#2a1015;--soft:#76565c;--red:#a3213a;--gold:#c8922c;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#18090d;--card:#2a1117;--ink:#fbeff0;--soft:#c9a9ae;--red:#c4304a;--gold:#ffd166;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,sans-serif}
-.lights{height:12px;background:radial-gradient(circle,#ff5a5f 4px,#0000 5px) 0 0/72px 12px,radial-gradient(circle,#3bbf6e 4px,#0000 5px) 24px 0/72px 12px,radial-gradient(circle,#e8ac3c 4px,#0000 5px) 48px 0/72px 12px}
-main{max-width:940px;margin:auto;padding:24px}
-header{text-align:center;padding:56px 0}
-h1{font:700 clamp(44px,9vw,76px)/1.1 Georgia,serif;margin:0}
-h1 span{color:var(--red)}
-.lead{font-size:21px;color:var(--soft);max-width:560px;margin:14px auto 28px}
-.btn{display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:700;padding:14px 34px;border-radius:14px;box-shadow:inset 0 -4px 0 #ffd166}
-small{display:block;margin-top:12px;color:var(--soft)}
-h2{font:700 30px Georgia,serif;text-align:center;margin:40px 0 20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-article,.box{background:var(--card);border:1px solid #c8922c55;border-radius:16px;padding:20px}
-article i{font-style:normal;font-size:28px}
-h3{margin:8px 0 4px;color:var(--gold)}
-p{margin:8px 0}
-a{color:var(--red)}
-footer{text-align:center;color:var(--soft);font-size:14px;padding:40px 0}
-</style>
-</head>
-<body>
-<div class="lights"></div>
+<meta name="claude:search" content="Website for HubAI, a Windows desktop app that holds Claude, ChatGPT and Gemini accounts in one window. Visitors browse features, download and FAQ pages, with a festive animated look.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#14070b;--card:#231016;--ink:#fbeff0;--soft:#c9a5ac;--red:#d0344f;--gold:#ffd166;--line:#ffd16633;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 5vw;background:#14070bdd;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav strong{font:700 24px Georgia,serif;margin-right:auto}em{font-style:normal;color:var(--red)}
+nav a{color:var(--soft);text-decoration:none;padding:6px 12px;border-radius:9px;transition:.2s}
+nav a:hover,nav a.on{color:var(--gold);background:#ffd16614}
+main{max-width:1080px;margin:auto;padding:0 20px}
+.page{display:none}.page.on{display:block;animation:in .5s}
+@keyframes in{from{opacity:0;transform:translateY(20px)}}
+h1{font:700 clamp(40px,7vw,70px)/1.08 Georgia,serif;margin:0 0 16px}
+h2{font:700 clamp(28px,4vw,40px) Georgia,serif;text-align:center;margin:70px 0 28px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:40px;align-items:center;padding:70px 0 30px}
+p{color:var(--soft)}
+.btn{display:inline-block;margin:8px 10px 0 0;padding:13px 26px;border-radius:13px;font-weight:700;text-decoration:none;background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 var(--gold);transition:.2s}
+.btn.alt{background:none;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.btn:hover{transform:translateY(-3px);filter:brightness(1.15)}
+.app{display:grid;grid-template-columns:36% 1fr;height:330px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#1b1b1d;box-shadow:0 30px 70px #d0344f40;animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px)}}
+.side{position:relative;background:#23101699;font-size:13px}
+.acc{position:absolute;left:8px;right:8px;padding:8px 10px;border-radius:9px;background:#ffffff10;transition:.8s cubic-bezier(.3,1.3,.5,1)}
+.acc.on{background:var(--red)}.acc.off{opacity:.45}
+.chat{display:flex;flex-direction:column;gap:10px;padding:16px;font-size:13px}
+.msg{padding:9px 12px;border-radius:12px;background:#333;transition:.5s}
+.msg.me{align-self:flex-end;background:#4a2630}.msg.hide{opacity:0;transform:translateY(10px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+article,.stat,details,.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+article b{color:var(--red);font:700 30px Georgia,serif}h3{margin:6px 0;color:var(--gold)}
+.tilt{transition:opacity .6s,transform .3s,border-color .3s}.tilt:hover{border-color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-top:40px;text-align:center}
+.stat b{display:block;font:700 52px Georgia,serif;color:var(--gold)}
+.rv{opacity:0;transform:translateY(34px);transition:opacity .7s var(--d,0ms),transform .7s var(--d,0ms)}
+.rv.in{opacity:1;transform:none}
+details{margin-bottom:12px}summary{cursor:pointer;font-weight:700}
+.step{margin-bottom:14px}.center{text-align:center}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:70px 20px 40px}footer a{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}#snow{display:none}}
+</style></head><body>
+<canvas id="snow"></canvas>
+<nav><strong>Hub<em>AI</em></strong><a data-p="home" href="#home">Home</a><a data-p="features" href="#features">Features</a><a data-p="download" href="#download">Download</a><a data-p="faq" href="#faq">FAQ</a><a href="https://github.com/nagyadam262-oss/HubAi" target="_blank" rel="noopener">GitHub ↗</a></nav>
 <main>
-<header>
-<h1>Hub<span>AI</span></h1>
-<p class="lead">All your Claude, ChatGPT and Gemini accounts in a single window.</p>
-<a class="btn" href="https://github.com/nagyadam262-oss/HubAi/releases/latest">Download for Windows</a>
-<small>Free download. The installer is not code-signed, so Windows SmartScreen may warn you.</small>
-</header>
-<h2>What it does</h2>
-<div class="grid"><article><i aria-hidden="true">🗂️</i><h3>Many accounts</h3><p>Each one keeps its own separate session.</p></article><article><i aria-hidden="true">↪️</i><h3>Continue elsewhere</h3><p>Carry a conversation into a chat on another account.</p></article><article><i aria-hidden="true">✋</i><h3>Drag and drop</h3><p>Arrange tabs and accounts the way you like.</p></article><article><i aria-hidden="true">📝</i><h3>Markdown backups</h3><p>Chats are saved to a folder you can open with Obsidian.</p></article><article><i aria-hidden="true">🌍</i><h3>Five languages</h3><p>English, Italian, Russian, Chinese and French.</p></article><article><i aria-hidden="true">🎄</i><h3>Christmas theme</h3><p>Lights and snow, or a clean dark look.</p></article></div>
-<h2>Your data</h2>
-<div class="box">
-<p>HubAI has no servers of its own and collects no analytics. You sign in on each provider’s website, and sessions stay on your computer.</p>
-<p>Saved chats are plain, unencrypted files. You can turn auto-save off in Settings.</p>
-<p>Using several accounts, or switching after a usage limit, may be restricted by a provider’s terms. Check them before you do.</p>
-</div>
-<footer>Independent project, not affiliated with Anthropic, OpenAI or Google.<br><a href="https://github.com/nagyadam262-oss/HubAi">Source code on GitHub</a></footer>
+<section class="page" id="p-home">
+<div class="hero"><div><h1>All your AIs.<br><em>One window.</em></h1><p>HubAI keeps your Claude, ChatGPT and Gemini accounts side by side, with no signing out and back in.</p><a class="btn" href="https://github.com/nagyadam262-oss/HubAi/releases/latest" target="_blank" rel="noopener">Download for Windows</a><a class="btn alt" href="https://github.com/nagyadam262-oss/HubAi" target="_blank" rel="noopener">View on GitHub</a></div>
+<div class="app" aria-hidden="true"><div class="side"><div class="acc">Account 1</div><div class="acc">Account 2</div><div class="acc">Account 3</div></div>
+<div class="chat"><div class="msg me">Help me finish my project</div><div class="msg">Sure, here is step one…</div><div class="msg">⏳ Limit reached</div><div class="msg me">Continue from here</div><div class="msg">Picking up where you left off ✨</div></div></div></div>
+<div class="stats rv"><div class="stat"><b data-n="3">3</b>AI services</div><div class="stat"><b data-n="5">5</b>languages</div><div class="stat"><b data-n="1">1</b>window for everything</div><div class="stat"><b data-n="0">0</b>trackers</div><div class="stat" id="dl" hidden><b>0</b>downloads</div></div>
+<h2 class="rv">Ready in three steps</h2>
+<div class="grid"><div class="step rv"><h3>1 · Install</h3><p>Download the installer from GitHub and run it.</p></div><div class="step rv" style="--d:120ms"><h3>2 · Sign in</h3><p>Add your accounts on the official websites.</p></div><div class="step rv" style="--d:240ms"><h3>3 · Switch</h3><p>Move between them with one click.</p></div></div>
+</section>
+<section class="page" id="p-features"><h2>Features</h2><div class="grid"><article class="rv tilt" style="--d:0ms"><b>01</b><h3>Many accounts</h3><p>Claude, ChatGPT and Gemini, each account in its own separate session.</p></article><article class="rv tilt" style="--d:80ms"><b>02</b><h3>Continue elsewhere</h3><p>Carry the current conversation into a new chat on another account.</p></article><article class="rv tilt" style="--d:160ms"><b>03</b><h3>Drag and drop</h3><p>Put tabs and accounts in the order you like.</p></article><article class="rv tilt" style="--d:240ms"><b>04</b><h3>Markdown backups</h3><p>Chats saved as files you can open in Obsidian.</p></article><article class="rv tilt" style="--d:320ms"><b>05</b><h3>Five languages</h3><p>English, Italian, Russian, Chinese and French.</p></article><article class="rv tilt" style="--d:400ms"><b>06</b><h3>Two looks</h3><p>Christmas lights and snow, or a clean dark theme.</p></article></div></section>
+<section class="page center" id="p-download"><h2>Get HubAI</h2><p>Free, for Windows. Updates arrive automatically from GitHub.</p><a class="btn" href="https://github.com/nagyadam262-oss/HubAi/releases/latest" target="_blank" rel="noopener">Download for Windows</a><a class="btn alt" href="https://github.com/nagyadam262-oss/HubAi" target="_blank" rel="noopener">View on GitHub</a><p>The installer is not code-signed, so Windows SmartScreen may show a warning.</p></section>
+<section class="page" id="p-faq"><h2>Questions</h2><details class="rv"><summary>Is HubAI free?</summary><p>Yes. The app is free. You need your own accounts on each AI service.</p></details><details class="rv"><summary>Why does Windows warn me?</summary><p>The installer is not code-signed. Only run files downloaded from the official GitHub releases.</p></details><details class="rv"><summary>Where are my chats?</summary><p>In a folder on your computer, as plain unencrypted Markdown files.</p></details><details class="rv"><summary>Is it made by Anthropic, OpenAI or Google?</summary><p>No. HubAI is an independent project.</p></details><details class="rv"><summary>Can I switch account when I hit a limit?</summary><p>HubAI can carry the chat over, but a provider’s terms may restrict this. Check them first.</p></details></section>
 </main>
-</body>
-</html>
+<footer>Independent project, not affiliated with Anthropic, OpenAI or Google.<br><a href="https://github.com/nagyadam262-oss/HubAi" target="_blank" rel="noopener">Source code on GitHub</a></footer>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function route(){const id=['features','download','faq'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
+$$('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));$$('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===id));scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+function count(b){const end=+b.dataset.n,t0=performance.now();(function f(t){const k=Math.min((t-t0)/1400,1);b.textContent=Math.round(end*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)})(t0)}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');e.target.querySelectorAll('[data-n]').forEach(count);io.unobserve(e.target)}));
+$$('.rv').forEach(n=>io.observe(n));
+$$('.tilt').forEach(c=>{c.onmousemove=e=>{const r=c.getBoundingClientRect();c.style.transform=`perspective(700px) rotateY(${(e.clientX-r.left)/r.width*10-5}deg) rotateX(${5-(e.clientY-r.top)/r.height*10}deg)`};c.onmouseleave=()=>c.style.transform=''});
+// dimostrazione: limite raggiunto, l'account scende e la chat continua sull'altro
+const a=$$('.acc'),m=$$('.msg');let step=0;
+function demo(){const s=step++%5;a[0].style.top=s>1?'124px':'12px';a[1].style.top=s>1?'12px':'52px';a[2].style.top=s>1?'52px':'92px';
+a[0].classList.toggle('on',s<2);a[0].classList.toggle('off',s>1);a[1].classList.toggle('on',s>1);
+m.forEach((x,i)=>x.classList.toggle('hide',i>s))}
+demo();if(!calm)setInterval(demo,1800);else{step=4;demo()}
+const cv=$('#snow'),cx=cv.getContext('2d');let fl=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight;fl=Array.from({length:Math.min(90,innerWidth/12)},()=>[Math.random()*cv.width,Math.random()*cv.height,Math.random()*2+.6])}
+function fall(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='#fff8';for(const f of fl){f[1]=(f[1]+f[2]*.4)%cv.height;cx.beginPath();cx.arc(f[0]+Math.sin(f[1]/40)*8,f[1],f[2],0,7);cx.fill()}requestAnimationFrame(fall)}
+if(!calm){size();addEventListener('resize',size);fall()}
+// download reali da GitHub: compare solo se il numero è disponibile
+fetch('https://api.github.com/repos/nagyadam262-oss/HubAi/releases').then(r=>r.ok?r.json():null).then(l=>{if(!l)return;
+const n=l.flatMap(r=>r.assets).filter(x=>x.name.endsWith('.exe')).reduce((s,x)=>s+x.download_count,0);if(!n)return;const d=$('#dl');d.hidden=false;const b=d.querySelector('b');b.dataset.n=n;count(b)}).catch(()=>{});
+</script></body></html>

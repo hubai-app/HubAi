@@ -3,6 +3,8 @@ const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const { LANGS, translate } = require('./i18n');
+const LIMIT = require('./limit');
+const limited = new Set(); // account che hanno raggiunto il limite
 
 const URLS = { claude: 'https://claude.ai', gemini: 'https://gemini.google.com/app', chatgpt: 'https://chatgpt.com' };
 const LABEL = { claude: 'Claude', chatgpt: 'GPT', gemini: 'Gemini' };
@@ -171,7 +173,7 @@ function showSection(type) {
   detach(); current = null; section = type; push();
 }
 
-const state = () => ({ tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
+const state = () => ({ limit: limited.has(current), tabs: tabs.map(id => ({ id, title: titles[id] })), accounts, current, open, section, vault, loading: views.get(current)?.ready === false });
 const push = () => { if (!win.isDestroyed()) win.webContents.send('state', state()); };
 const toggle = () => { open = !open; push(); glide(open ? -SIDEBAR : SIDEBAR); };
 
@@ -394,6 +396,14 @@ app.whenReady().then(() => {
   });
   win.once('close', e => { if (installing) return; e.preventDefault(); autoSave(current).finally(() => win.destroy()); });
   setInterval(() => { if (win.isFocused()) autoSave(current); }, 120000);
+  // Controlla se l'account aperto ha finito l'utilizzo
+  setInterval(async () => {
+    const id = current, v = views.get(id);
+    if (!v || !v.ready || covered || win.isDestroyed() || win.isMinimized()) return;
+    const hit = await v.webContents.executeJavaScript(LIMIT).catch(() => null);
+    if (hit === null || hit === limited.has(id)) return;
+    limited[hit ? 'add' : 'delete'](id); push();
+  }, 4000);
   showSection('claude');
 });
 app.on('window-all-closed', () => app.quit());

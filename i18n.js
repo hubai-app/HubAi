@@ -69,6 +69,7 @@
     warn: ['Open it only if you requested it: someone else’s link can sign you into their account.', 'Aprilo solo se lo hai richiesto tu: un link di un’altra persona può farti entrare nel suo account.', 'Открывайте, только если сами её запрашивали: чужая ссылка может выполнить вход в аккаунт другого человека.', '仅当是你本人请求时才打开：他人的链接可能让你登录到对方账号。', 'Ouvrez-le seulement si vous l’avez demandé : le lien d’un tiers peut vous connecter à son compte.'],
     cont: ['Continue on another account', 'Continua su un altro account', 'Продолжить в другом аккаунте', '在另一个账号继续', 'Continuer sur un autre compte'],
     noOther: ['Add a second account first', 'Aggiungi prima un secondo account', 'Сначала добавьте второй аккаунт', '请先添加第二个账号', 'Ajoutez d’abord un second compte'],
+    limit: ['Limit reached', 'Limite raggiunto', 'Лимит достигнут', '已达使用上限', 'Limite atteinte'],
     readFail: ['Could not read the chat ({r})', 'Non riesco a leggere la chat ({r})', 'Не удалось прочитать чат ({r})', '无法读取对话（{r}）', 'Impossible de lire la discussion ({r})'],
     preparing: ['Preparing the chat…', 'Preparo la chat…', 'Подготовка чата…', '正在准备对话…', 'Préparation de la discussion…'],
     inserted: ['Chat inserted: press Enter to send', 'Chat inserita: premi Invio per inviare', 'Чат вставлен: нажмите Enter', '对话已插入：按回车发送', 'Discussion insérée : appuyez sur Entrée'],

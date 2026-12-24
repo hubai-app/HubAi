@@ -185,14 +185,20 @@
   .xmas #add:hover{background:linear-gradient(#cc3349,#961d30)}
   .xmas #add svg:not(.cap){color:#ffd166}
   .xmas #add .cap{display:block}
-  #cont{justify-content:center;margin:4px 0;border-radius:12px;box-shadow:inset 0 0 0 1px #8ab4f866;color:#8ab4f8;line-height:1.25}
-  #cont:hover{background:#8ab4f81f}
-  #cont svg{flex:none}
-  #cmsg{margin:0;text-align:center;font-size:12px;color:#bbb}
+  #cmsg{margin:0 0 4px;text-align:center;font-size:12px;color:#bbb}
   #cmsg:empty{display:none}
-  .xmas #cont{box-shadow:inset 0 0 0 1px #ffd166;color:#ffd166}
-  .xmas #cont:hover{background:#97243a;color:#fff}
   .xmas #cmsg{color:#f6d5d9}
+  /* Continua: come il pulsante di aggiornamento, compare a limite raggiunto */
+  #cont{position:relative;flex-direction:column;align-items:center;gap:2px;margin-bottom:6px;padding:8px 14px 9px;border-radius:12px;background:#8ab4f8;color:#0e1726;line-height:1.25;animation:rise .45s cubic-bezier(.3,1.4,.5,1)}
+  #cont[hidden]{display:none}
+  #cont:hover{background:#a3c4fa}
+  #cont small{font-size:12px;font-weight:700;opacity:.75}
+  #cont b{font-size:14px;text-align:center}
+  .xmas #cont{background:linear-gradient(#b92b3f,#85192a);color:#fff;box-shadow:0 0 0 1px #ffd16666,0 4px 14px #b92b3f55}
+  .xmas #cont:hover{background:linear-gradient(#cc3349,#961d30)}
+  .xmas #cont small{color:#ffd166;opacity:1}
+  .xmas #cont .cap{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.95)}}
   .xmas #new input{border-color:#ffd16655}
   .xmas #new input:focus{border-color:#ffd166}
   .xmas #list h2{color:#ffd166}
@@ -244,8 +250,6 @@
   <div id="tabs"><button data-tab="claude">Claude</button><button data-tab="chatgpt">GPT</button><button data-tab="gemini">Gemini</button><svg class="cap" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8C1 4 4 3 8 3C15 1 22 4 31 3C40 1 47 2 55 3C64 4 70 1 79 2C87 3 93 2 96 4C99 5 100 7 100 8C93 6 88 7 80 5.5C70 4.5 66 7 55 5.5C45 4.5 38 6.5 28 5.5C18 4.5 9 6 0 8Z"/></svg></div>
   <button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="newAccount">Nuovo account</span></button>
   <div id="new"><input id="name" data-tp="namePh"></div>
-  <button id="cont"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span data-t="cont"></span></button>
-  <p id="cmsg" role="status"></p>
   <div id="list"></div>
   <div id="settings">
     <h2 data-t="settings"></h2>
@@ -283,6 +287,8 @@
     </section>
   </div>
   <nav>
+    <p id="cmsg" role="status"></p>
+    <button id="cont" hidden><small data-t="limit"></small><b data-t="cont"></b></button>
     <button id="upd" hidden><svg class="cap" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8C1 4 4 3 8 3C15 1 22 4 31 3C40 1 47 2 55 3C64 4 70 1 79 2C87 3 93 2 96 4C99 5 100 7 100 8C93 6 88 7 80 5.5C70 4.5 66 7 55 5.5C45 4.5 38 6.5 28 5.5C18 4.5 9 6 0 8Z"/></svg><small id="uv"></small><b id="ut"></b><span id="bar"><i></i></span></button>
     <button id="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-1-6h2l.5 2.5 2 .8 2.1-1.4 1.5 1.5-1.4 2.1.8 2 2.5.5v2l-2.5.5-.8 2 1.4 2.1-1.5 1.5-2.1-1.4-2 .8L13 21h-2l-.5-2.5-2-.8-2.1 1.4-1.5-1.5 1.4-2.1-.8-2L3 13v-2l2.5-.5.8-2-1.4-2.1 1.5-1.5 2.1 1.4 2-.8z"/></svg><span data-t="settings"></span></button>
   </nav>
@@ -318,6 +324,7 @@ function draw(s, force) {
   const key = JSON.stringify(s);
   if (!force && key === drawn) return;
   drawn = key; data = s;
+  $('cont').hidden = !s.limit;
   $('load').classList.toggle('show', !!s.loading);
   const cur = s.accounts.find(a => a.id === s.current);
   if (cur) $('loadImg').src = cur.type + '.png';
@@ -393,15 +400,15 @@ function menu(a, r, y) {
   }, 'danger');
   target = { p: pin, r: ren };
   const m = $('menu');
-  m.replaceChildren(pin, ren, el('hr'), del);
+  const go = item(t('cont'), '', () => continueMenu(y));
+  m.replaceChildren(...(a.id === data.current ? [go] : []), pin, ren, el('hr'), del);
   m.style.display = 'block';
   m.style.left = '40px';
   m.style.top = Math.min(y + 8, innerHeight - m.offsetHeight - 8) + 'px';
 }
 
 // Continua su un altro account: elenco degli altri account nel menu
-$('cont').onclick = e => {
-  e.stopPropagation();
+function continueMenu(y) {
   const others = data.accounts.filter(a => a.id !== data.current);
   $('cmsg').textContent = !data.current ? t('openFirst') : others.length ? '' : t('noOther');
   if (!data.current || !others.length) return;
@@ -420,8 +427,9 @@ $('cont').onclick = e => {
   m.style.display = 'block';
   m.style.maxHeight = '60vh'; m.style.overflowY = 'auto';
   m.style.left = '24px';
-  m.style.top = Math.max(8, Math.min($('cont').getBoundingClientRect().bottom + 4, innerHeight - m.offsetHeight - 8)) + 'px';
-};
+  m.style.top = Math.max(8, Math.min(y - m.offsetHeight - 8, innerHeight - m.offsetHeight - 8)) + 'px';
+}
+$('cont').onclick = e => { e.stopPropagation(); continueMenu($('cont').getBoundingClientRect().top); };
 
 document.onclick = close;
 document.onkeydown = e => {
@@ -495,7 +503,7 @@ for (const k of ['xmas', 'snow']) {
 }
 $('snow').disabled = !$('xmas').checked;
 // La neve sul bordo dei riquadri è la stessa del pulsante di aggiornamento
-document.querySelectorAll('.card, #add').forEach(c => c.prepend($('upd').querySelector('.cap').cloneNode(true)));
+document.querySelectorAll('.card, #add, #cont').forEach(c => c.prepend($('upd').querySelector('.cap').cloneNode(true)));
 $('gear').onclick = () => {
   const on = document.querySelector('aside').classList.toggle('cfg');
   $('gear').querySelector('span').textContent = t(on ? 'accountsBack' : 'settings');

@@ -1,7 +1,7 @@
 {
   "name": "hub-ai",
   "productName": "HubAI",
-  "version": "1.12.1",
+  "version": "1.12.2",
   "description": "Tutti i tuoi account AI in un'unica finestra",
   "author": "HubAI",
   "main": "main.js",
@@ -23,6 +23,7 @@
       "main.js",
       "preload.js",
       "i18n.js",
+      "limit.js",
       "index.html",
       "package.json",
       "icon.ico",

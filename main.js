@@ -79,6 +79,7 @@ const BAR = 70, BAR_SHUT = 22; // casella unica sotto le chat affiancate: aperta
 const SIDEBAR = 270, TOP = 48, GAP = 6;
 let tabs = [];
 const titles = {}, lastUrl = {};
+const lastOf = {}; // ultimo account aperto in ogni sezione (Claude, GPT, Gemini)
 const MAX_LIVE = 1; // pagine tenute in memoria: meno = consumo più basso
 const views = new Map();
 let win, accounts, vault, current, open = true, section = 'claude';
@@ -268,7 +269,7 @@ function beside(id) {
 
 function showSection(type) {
   if (!URLS[type]) return;
-  const last = [...views.keys()].reverse().find(id => find(id)?.type === type) || sorted(type)[0]?.id;
+  const last = [...views.keys()].reverse().find(id => find(id)?.type === type) || find(lastOf[type])?.id || sorted(type)[0]?.id;
   if (last) return select(last);
   beside(null); detach(); current = null; section = type; push();
 }
@@ -277,17 +278,20 @@ const state = () => ({ limit: !!limited[current], limits: shownLimits(), split, 
 const push = () => { if (!win.isDestroyed()) { win.webContents.send('state', state()); remember(); } };
 let lastSession = '';
 function remember() {
-  const s = { tabs, current, split, right: currentRight, urls: lastUrl, titles };
+  if (find(current)) lastOf[find(current).type] = current;
+  const s = { tabs, current, split, right: currentRight, section, lastOf, urls: lastUrl, titles };
   const j = JSON.stringify(s);
   if (j !== lastSession) { lastSession = j; save('session.json', s); }
 }
 const sameSite = (a, url) => { try { const u = new URL(url); return u.protocol === 'https:' && u.hostname === new URL(URLS[a.type]).hostname; } catch { return false; } };
 function restoreSession() {
   const s = readJson(data('session.json'));
-  if (!s || covered || !find(s.current)) return showSection('claude');
+  if (!s || covered) return showSection('claude');
+  Object.assign(lastOf, s.lastOf);
   for (const [id, url] of Object.entries(s.urls || {})) if (find(id) && sameSite(find(id), url)) lastUrl[id] = url;
   Object.assign(titles, s.titles);
   tabs = (s.tabs || []).filter(find);
+  if (!find(s.current)) return showSection(URLS[s.section] ? s.section : 'claude');
   select(s.current);
   if (find(s.split) && s.split !== s.current) { beside(s.split); if (s.right) { currentRight = true; layout(); } }
 }

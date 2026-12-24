@@ -1,7 +1,7 @@
 {
   "name": "hub-ai",
   "productName": "HubAI",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "All your AI accounts in a single window",
   "author": "HubAI",
   "main": "main.js",
@@ -42,6 +42,9 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "HubAI",
       "artifactName": "HubAI-Setup-${version}.${ext}"
     },
     "publish": {

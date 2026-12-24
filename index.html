@@ -74,6 +74,13 @@
   .tab .x{font-size:11px;padding:4px 8px;visibility:hidden}
   .tab:hover .x,.tab.on .x{visibility:visible}
   .tab.fresh{animation:in .25s}
+  .tab{-webkit-app-region:no-drag}
+  .tab,.row{touch-action:none;user-select:none}
+  .tab img,.row img{-webkit-user-drag:none}
+  .tab.sorting,.row.sorting{animation:none!important;transition:translate .25s cubic-bezier(.3,1.35,.5,1),scale .2s,rotate .2s,box-shadow .2s,background .15s!important}
+  .tab.lifted,.row.lifted{position:relative;z-index:4;scale:1.05;rotate:-1.2deg;cursor:grabbing;background:#34363c!important;box-shadow:0 10px 24px #000a,0 0 0 1px #8ab4f8;transition:scale .2s,rotate .2s,box-shadow .2s!important}
+  .xmas .tab.lifted,.xmas .row.lifted{background:linear-gradient(#b92b3f,#85192a)!important;color:#fff;box-shadow:0 10px 24px #000a,0 0 0 2px #ffd166,0 0 18px #ffd16688}
+  .tab.lifted button,.row.lifted button{background:none!important;color:inherit}
   aside{height:calc(100vh - 54px);border:0;border-radius:12px;margin-left:6px;width:258px;background:#171717}
   aside{position:relative;overflow:hidden}
   #settings{display:none;flex:1;overflow:auto;align-content:start;gap:2px}
@@ -283,6 +290,7 @@
       <h3 data-t="updates"></h3>
       <p class="hint" id="ver"></p>
       <div id="tok" hidden><input id="token" type="password" data-tp="tokenPh" data-ta="tokenPh"></div>
+      <button id="chk" class="primary" data-t="check"></button>
       <p class="status" id="umsg" role="status"></p>
     </section>
   </div>
@@ -320,6 +328,7 @@ let data, target, shownSection, drawn;
 // Ridisegna solo se qualcosa è cambiato davvero (force: per chiudere il campo Rinomina)
 function draw(s, force) {
   if (!s) return;
+  if (dragging) { later = s; return; } // non ridisegna mentre trascini
   if (data && data.current !== s.current) $('cmsg').textContent = '';
   const key = JSON.stringify(s);
   if (!force && key === drawn) return;
@@ -346,6 +355,61 @@ function draw(s, force) {
   }
 }
 
+// Trascina per riordinare: l'elemento segue il mouse e gli altri gli fanno posto
+let dragging = false, later = null;
+function sortable(node, id, group, axis) {
+  node.dataset.id = id; node.dataset.group = group;
+  node.onpointerdown = down => {
+    if (down.button !== 0 || dragging || down.target.closest('.x,.act,input')) return;
+    const y = axis === 'y', pos = e => y ? e.clientY : e.clientX;
+    let items, boxes, from, to, step;
+    const move = e => {
+      let d = pos(e) - pos(down);
+      if (!dragging) {
+        if (Math.abs(d) < 6) return;
+        items = [...node.parentNode.children].filter(n => n.dataset.group === group);
+        boxes = items.map(n => { const r = n.getBoundingClientRect(); return y ? [r.top, r.bottom] : [r.left, r.right]; });
+        from = to = items.indexOf(node);
+        step = boxes[from][1] - boxes[from][0] + (y ? 2 : 4);
+        dragging = true; close();
+        items.forEach(n => n.classList.add('sorting'));
+        node.classList.add('lifted');
+      }
+      d = Math.max(boxes[0][0] - boxes[from][0], Math.min(d, boxes[boxes.length - 1][1] - boxes[from][1]));
+      const mid = (boxes[from][0] + boxes[from][1]) / 2 + d;
+      to = boxes.filter((b, i) => i !== from && (b[0] + b[1]) / 2 < mid + (i > from ? step / 4 : -step / 4)).length;
+      items.forEach((n, i) => {
+        const shift = n === node ? d : i > from && i <= to ? -step : i < from && i >= to ? step : 0;
+        n.style.translate = y ? `0 ${shift}px` : `${shift}px 0`;
+      });
+    };
+    const up = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', up);
+      if (!dragging) return;
+      // il rilascio non deve contare come clic
+      const stop = e => { e.stopPropagation(); e.preventDefault(); };
+      addEventListener('click', stop, true);
+      setTimeout(() => removeEventListener('click', stop, true));
+      const end = boxes[to][to > from ? 1 : 0] - boxes[from][to > from ? 1 : 0];
+      node.classList.remove('lifted'); // scivola al suo posto
+      node.style.translate = y ? `0 ${end}px` : `${end}px 0`;
+      setTimeout(async () => {
+        const ids = items.map(n => n.dataset.id);
+        ids.splice(to, 0, ...ids.splice(from, 1));
+        const s = await hub('order', y ? 'accounts' : 'tabs', ids);
+        dragging = false;
+        draw(s || later || data, true);
+        later = null;
+      }, 260);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+  };
+}
+
 const seen = new Set();
 function strip(s) {
   $('strip').replaceChildren(...s.tabs.flatMap(item => {
@@ -359,6 +423,7 @@ function strip(s) {
     x.onclick = async () => { seen.delete(a.id); draw(await hub('close', a.id)); };
     main.onauxclick = e => { if (e.button === 1) x.click(); };
     const tab = el('div', { className: 'tab' + (a.id === s.current ? ' on' : '') + (seen.has(a.id) ? '' : ' fresh') }, main, x);
+    sortable(tab, a.id, 'tabs', 'x');
     seen.add(a.id);
     return [tab];
   }));
@@ -372,6 +437,7 @@ function row(a) {
   const r = el('div', { className: 'row' + (a.id === data.current ? ' on' : '') }, main, dots);
   dots.onclick = e => { e.stopPropagation(); menu(a, r, e.clientY); };
   r.oncontextmenu = e => { e.preventDefault(); menu(a, r, e.clientY); };
+  sortable(r, a.id, a.pinned ? 'pinned' : 'free', 'y');
   return r;
 }
 
@@ -534,6 +600,12 @@ function drawUpdate(u) {
   else $('umsg').textContent = '';
 }
 $('upd').onclick = () => hub('update');
+$('chk').onclick = async () => {
+  $('chk').disabled = true;
+  $('umsg').textContent = t('checking');
+  $('umsg').textContent = await hub('check') || '';
+  $('chk').disabled = false;
+};
 onUpdate(drawUpdate);
 hub('updateState').then(drawUpdate);
 onState(s => draw(s));

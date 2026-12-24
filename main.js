@@ -201,6 +201,12 @@ function keys(wc) {
 const on = (name, fn) => ipcMain.handle(name, async (e, ...args) => { await fn(...args); return state(); });
 on('state', () => {});
 on('select', select);
+// Nuovo ordine dopo il trascinamento di schede o account
+on('order', (kind, ids) => {
+  if (kind === 'tabs') { tabs.sort((a, b) => ids.indexOf(a) - ids.indexOf(b)); return; }
+  const moved = ids.map(find).filter(Boolean);
+  accounts = accounts.map(a => ids.includes(a.id) ? moved.shift() : a); store();
+});
 on('close', closeTab);
 on('section', showSection);
 on('toggle', toggle);
@@ -280,22 +286,27 @@ autoUpdater.on('update-downloaded', i => setUpd({ status: 'ready', version: i.ve
 autoUpdater.on('error', () => { if (installing) { installing = false; setUpd({ status: 'error' }); } });
 
 async function checkUpdate() {
-  if (!app.isPackaged || checking || upd.status === 'ready' || upd.status === 'installing') return;
+  if (!app.isPackaged || upd.status === 'ready' || upd.status === 'installing') return '';
+  if (checking) return t('checking');
   let token;
-  try { token = safeStorage.decryptString(fs.readFileSync(data('token.bin'))); } catch { return setUpd({ status: 'token' }); }
+  try { token = safeStorage.decryptString(fs.readFileSync(data('token.bin'))); } catch { setUpd({ status: 'token' }); return t('badToken'); }
   checking = true;
+  let msg = '';
   try {
     autoUpdater.setFeedURL({ provider: 'github', owner: 'nagyadam262-oss', repo: 'HubAi', private: true, token });
     const r = await autoUpdater.checkForUpdates();
     if (r?.isUpdateAvailable) await r.downloadPromise;
-    else setUpd({});
+    else { setUpd({}); msg = t('upToDate', { v: r?.updateInfo?.version || '?' }); }
   } catch (e) {
+    msg = t('checkFailed', { r: String(e?.code || e?.message || e).split('\n')[0].slice(0, 120) });
     if (/\b(401|403|404)\b/.test(e?.message)) setUpd({ status: 'token' });
     else if (upd.status === 'loading') setUpd({ status: 'error' });
     // Senza connessione non mostra nulla: riprova al prossimo giro
   }
   checking = false;
+  return msg;
 }
+ipcMain.handle('check', () => checkUpdate());
 ipcMain.handle('update', async () => {
   if (upd.status === 'error') { setUpd({}); checkUpdate(); return; }
   if (upd.status !== 'ready') return;
